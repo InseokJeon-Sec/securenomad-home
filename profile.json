@@ -18,6 +18,7 @@
         ["개인정보 보호 담당", "", "2006–2009, 3년 6개월", "개인정보 처리방침과 수집·이용·파기 프로세스 수립, 임직원 교육, 감사 대응."]
       ]},
       {"title": "연구 · 학력", "list": [
+        ["고려대학교 정보보호대학원 박사 수료 (정보보안)", ""],
         ["건국대학교 정보통신대학원 석사 (정보보안)", ""],
         ["정보보호학회논문지 등에 논문 8편 (KCI급 5편)", "의료 랜섬웨어 대응, 스마트팩토리 보안 교육과정, SIEM 취약점 탐지 모델, 원격의료 위험평가, 공급망 위험관리, DevOps 보안 등"]
       ]},
@@ -51,6 +52,7 @@
         ["Personal information protection officer", "", "2006–2009, 3.5 years", "Established the privacy policy and the collection/use/disposal processes, ran employee training, and handled audits."]
       ]},
       {"title": "Research · Education", "list": [
+        ["Korea University — Ph.D. coursework completed (Information Security)", ""],
         ["Konkuk University — M.S. (Information Security)", ""],
         ["8 papers (5 in KCI-indexed journals)", "Healthcare ransomware response, smart-factory security training curricula, a SIEM vulnerability-detection model, telemedicine risk assessment, supply-chain risk management, DevOps security, and more"]
       ]},
