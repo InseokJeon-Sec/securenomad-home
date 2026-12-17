@@ -37,14 +37,17 @@ h1 text,h1 rect{fill:var(--blue)}
 .me span{margin-left:-10px;font-weight:550}
 .out{margin-left:6px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-/* 처음 열 때 길이 한 번 그려진다 */
+/* 처음 열 때 길이 왼쪽부터 그려지고, 그 뒤로 점선이 천천히 계속 흐른다.
+   흐르는 거리 12는 점선 한 마디(2 + 10)와 같아야 끊김 없이 이어진다. */
 @media (prefers-reduced-motion:no-preference){
-  .route{animation:walk 1.5s cubic-bezier(.45,.1,.3,1) both}
-  .stop>svg{animation:arrive .45s cubic-bezier(.2,.9,.3,1.3) .55s both}
-  .stop~.stop>svg{animation-delay:.75s}
-  .stop~.stop~.stop>svg{animation-delay:.95s}
-  .stop~.stop~.stop~.stop>svg{animation-delay:1.15s}
-  @keyframes walk{from{clip-path:inset(-60% 190% -60% -90%)}to{clip-path:inset(-60% -90% -60% -90%)}}
+  .route{animation:walk 3.2s linear both}
+  .route path{animation:flow 1.1s linear infinite}
+  .stop>svg{animation:arrive .5s cubic-bezier(.2,.9,.3,1.3) .5s both}
+  .stop~.stop>svg{animation-delay:1.1s}
+  .stop~.stop~.stop>svg{animation-delay:1.65s}
+  .stop~.stop~.stop~.stop>svg{animation-delay:2.25s}
+  @keyframes walk{from{clip-path:inset(-60% 115% -60% -90%)}95%{clip-path:inset(-60% -20% -60% -90%)}to{clip-path:inset(-60% -90% -60% -90%)}}
+  @keyframes flow{to{stroke-dashoffset:-12}}
   @keyframes arrive{from{transform:scale(.5);opacity:.2}}
 }
 
