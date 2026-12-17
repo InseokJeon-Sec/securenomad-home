@@ -14,8 +14,9 @@ python3 -m http.server -d dist
 | 파일 | 하는 일 |
 |---|---|
 | `sites.json` | 이름, 소개 문장, 연락처, 사이트 목록 |
+| `profile.json` | 프로필 내용(한국어, 영어). `/about`과 `/en/about`이 된다. 한쪽을 고치면 다른 쪽도 고친다 |
 | `collect.py` | Patch First 데이터와 Wiki RSS에서 보여 줄 내용 추리기 |
-| `build.py` | 페이지 만들기(지도, 카드) |
+| `build.py` | 페이지 만들기(지도, 카드, 프로필) |
 | `static/` | 모양(`site.css`), 남은 날짜 계산(`site.js`), 글꼴, 그림 |
 | `data/snapshot.json` | 두 사이트를 읽지 못할 때 마지막으로 쓰는 값 |
 | `.github/workflows/deploy.yml` | Push할 때와 하루 네 번 자동 배포 |

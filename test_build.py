@@ -73,7 +73,17 @@ class Page(unittest.TestCase):
         self.conf["sites"].append({"id": "new", "name": "새 사이트", "url": "https://new.securenomad.kr/", "desc": "설명"})
         html = build.page(self.conf, self.data, T)
         self.assertEqual(html.count('class="stop"'), 3)
+        self.assertEqual(html.count('class="stop me"'), 1)
         self.assertIn("새 사이트 열기", html)
+
+    def test_about(self):   # 두 언어의 항목 수가 같고, 서로를 가리킨다
+        p = json.loads((build.ROOT / "profile.json").read_text("utf-8"))
+        shape = lambda x: [(set(s) - {"title"}, [len(v) for k, v in s.items() if k not in ("title", "contact")]) for s in x["sections"]]
+        self.assertEqual(shape(p["ko"]), shape(p["en"]))
+        self.assertIn('href="en/about"', build.about(self.conf, p["ko"], "ko"))
+        en = build.about(self.conf, p["en"], "en")
+        self.assertIn('href="../about"', en)
+        self.assertIn('href="../site.css"', en)
 
     def test_year_later(self):   # 오래된 값만 남아도 페이지는 만들어진다
         self.assertIn("기한이 남은 항목이 없습니다.", build.page(self.conf, self.data, date(2027, 12, 17)))

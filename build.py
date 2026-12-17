@@ -115,42 +115,52 @@ def plain_card(s, _d, _today):
 CARDS = {"patch": patch_card, "wiki": wiki_card}
 
 
-def page(conf, data, today):
-    sites, t = conf["sites"], conf["title"]
-    pts = stops(len(sites))
-    marks = "".join(f'<a class="stop" href="{e(s["url"])}"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="20"/><circle class="ring" cx="22" cy="22" r="15"/><circle class="dot" cx="22" cy="22" r="6"/></svg><span>{e(s["name"])}</span></a>' for s in sites)
-    cards = "\n".join(CARDS.get(s["id"], plain_card)(s, data.get(s["id"]), today) for s in sites)
-    ld = json.dumps({"@context": "https://schema.org", "@type": "WebSite", "name": t, "url": conf["url"], "description": conf["tagline"], "inLanguage": "ko"}, ensure_ascii=False).replace("<", "\\u003c")
+def head(conf, title, share, desc, ld, path="", lang="ko", js=False):
+    """모든 페이지가 함께 쓰는 <head>. path는 사이트 주소 뒤에 붙는 경로다."""
+    site, url = conf["url"], conf["url"] + path
+    up = "../" * path.count("/")
+    ld = json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c")
+    alt = "".join(f'<link rel="alternate" hreflang="{h}" href="{e(site + p)}">\n' for h, p in (("ko", "about"), ("en", "en/about"), ("x-default", "about"))) if path else ""
     return f'''<!doctype html>
-<html lang="ko">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
-<title>{e(t)} | {e(conf["topics"])}</title>
-<meta name="description" content="{e(conf["tagline"])}">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
 <meta name="theme-color" content="#1c4580">
-<link rel="canonical" href="{e(conf["url"])}">
-<meta property="og:type" content="website">
-<meta property="og:locale" content="ko_KR">
-<meta property="og:site_name" content="{e(t)}">
-<meta property="og:title" content="{e(t)}">
-<meta property="og:description" content="{e(conf["tagline"])}">
-<meta property="og:url" content="{e(conf["url"])}">
-<meta property="og:image" content="{e(conf["url"])}img/share.png">
+<link rel="canonical" href="{e(url)}">
+{alt}<meta property="og:type" content="website">
+<meta property="og:locale" content="{"en_US" if lang == "en" else "ko_KR"}">
+<meta property="og:site_name" content="{e(conf["title"])}">
+<meta property="og:title" content="{e(share)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{e(url)}">
+<meta property="og:image" content="{e(site)}img/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="등고선 지도 위에 놓인 {e(t)} 이름">
+<meta property="og:image:alt" content="{e(conf["title"])}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="img/favicon.ico">
-<link rel="apple-touch-icon" href="img/logo192.png">
-<link rel="preload" href="fonts/sn-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site.css">
-<script src="site.js" defer></script>
+<link rel="icon" href="{up}img/favicon.ico">
+<link rel="apple-touch-icon" href="{up}img/logo192.png">
+<link rel="preload" href="{up}fonts/sn-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{up}site.css">
+{f'<script src="{up}site.js" defer></script>' if js else ""}
 <script type="application/ld+json">{ld}</script>
 </head>
 <body>
-<header class="hero"><div class="wrap">
+'''
+
+
+def page(conf, data, today):
+    sites, t = conf["sites"], conf["title"]
+    pts = stops(len(sites) + 1)   # 첫 거점은 프로필
+    marks = "".join(f'<a class="stop" href="{e(s["url"])}"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="20"/><circle class="ring" cx="22" cy="22" r="15"/><circle class="dot" cx="22" cy="22" r="6"/></svg><span>{e(s["name"])}</span></a>' for s in sites)
+    marks = '<a class="stop me" href="about"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="15"/><circle class="ring" cx="22" cy="22" r="9"/></svg><span>Profile</span></a>' + marks
+    cards = "\n".join(CARDS.get(s["id"], plain_card)(s, data.get(s["id"]), today) for s in sites)
+    ld = {"@context": "https://schema.org", "@type": "WebSite", "name": t, "url": conf["url"], "description": conf["tagline"], "inLanguage": "ko"}
+    return head(conf, f'{t} | {conf["topics"]}', t, conf["tagline"], ld, js=True) + f'''<header class="hero"><div class="wrap">
 <h1>{SHIELD}<span>{e(t)}</span></h1>
 <div class="say"><p>{e(conf["tagline"])}</p><p class="topics">&gt;_ {e(conf["topics"])}</p></div>
 <nav class="map" aria-label="사이트"><svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="{route(pts)}" vector-effect="non-scaling-stroke"/></svg>{marks}</nav>
@@ -164,6 +174,43 @@ def page(conf, data, today):
 '''
 
 
+# ---------- 프로필 ----------
+def about(conf, p, lang):
+    """profile.json의 한 언어를 about.html 또는 en/about.html로 만든다."""
+    t, up = conf["title"], "../" if lang == "en" else ""
+    other = ("ko", "../about", "한국어") if lang == "en" else ("en", "en/about", "English")
+    mail = f'<a class="mail" href="mailto:{e(conf["email"])}">{e(conf["email"])}</a>'
+
+    def body(x):
+        if "jobs" in x:
+            return "".join(f'<div class="job"><h3>{e(org)}</h3><p class="role">{f"<span>{e(role)}</span>" if role else ""}<span>{e(when)}</span></p><p>{e(what)}</p></div>'
+                           for org, role, when, what in x["jobs"])
+        if "certs" in x:
+            return '<ul class="certs">' + "".join(f"<li><b>{e(a)}</b>{e(b)}</li>" for a, b in x["certs"]) + "</ul>"
+        if "list" in x:
+            return '<ul class="facts">' + "".join(f"<li><b>{e(a)}</b>{f'<span>{e(b)}</span>' if b else ''}</li>" for a, b in x["list"]) + "</ul>"
+        return f'<p>{e(x["contact"])}</p>{mail}'
+
+    parts = "".join(f'<section><h2>{e(x["title"])}</h2><div>{body(x)}</div></section>' for x in p["sections"])
+    ld = {"@context": "https://schema.org", "@type": "ProfilePage", "inLanguage": lang,
+          "mainEntity": {"@type": "Person", "name": "전인석" if lang == "ko" else p["name"], "alternateName": "Inseok Jeon" if lang == "ko" else "전인석", "description": p["desc"], "url": conf["url"] + "about"}}
+    links = "".join(f'<a href="{e(s["url"])}">{e(s["name"])}</a>' for s in conf["sites"])
+    return head(conf, f'{p["name"]} | {t}', f'{p["name"]} | {t}', p["desc"], ld, path="en/about" if lang == "en" else "about", lang=lang) + f'''<header class="hero slim"><div class="wrap">
+<div class="bar"><a class="home" href="{up or './'}" aria-label="{e(t)}">{SHIELD}<span>{e(t)}</span></a><a class="lang" href="{other[1]}" lang="{other[0]}" hreflang="{other[0]}">{other[2]}</a></div>
+<h1>{e(p["name"])}</h1>
+<p class="lede">{e(p["tagline"])}</p>
+</div></header>
+<main class="wrap profile">
+<ul class="badges">{"".join(f"<li>{e(b)}</li>" for b in p["badges"])}</ul>
+<div class="intro">{"".join(f"<p>{e(x)}</p>" for x in p["intro"])}</div>
+{parts}
+</main>
+<footer><div class="wrap"><p>{e(t)}</p><div class="links">{links}</div></div></footer>
+</body>
+</html>
+'''
+
+
 def main():
     conf = json.loads((ROOT / "sites.json").read_text("utf-8"))
     data = collect("--offline" in sys.argv)
@@ -171,11 +218,15 @@ def main():
     shutil.rmtree(DIST, ignore_errors=True)
     shutil.copytree(ROOT / "static", DIST)
     css = DIST / "site.css"
-    css.write_text(css.read_text("utf-8") + map_css(stops(len(conf["sites"]))) + "\n", "utf-8")
+    css.write_text(css.read_text("utf-8") + map_css(stops(len(conf["sites"]) + 1)) + "\n", "utf-8")
     (DIST / "index.html").write_text(page(conf, data, today), "utf-8")
+    profile = json.loads((ROOT / "profile.json").read_text("utf-8"))
+    (DIST / "en").mkdir()
+    (DIST / "about.html").write_text(about(conf, profile["ko"], "ko"), "utf-8")
+    (DIST / "en" / "about.html").write_text(about(conf, profile["en"], "en"), "utf-8")
     (DIST / "data.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
     (DIST / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {conf['url']}sitemap.xml\n", "utf-8")
-    (DIST / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{conf["url"]}</loc><lastmod>{today}</lastmod></url></urlset>\n', "utf-8")
+    (DIST / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{conf["url"]}</loc><lastmod>{today}</lastmod></url><url><loc>{conf["url"]}about</loc></url><url><loc>{conf["url"]}en/about</loc></url></urlset>\n', "utf-8")
     print(f"dist 완성: {today}, 사이트 {len(conf['sites'])}개")
 
 
