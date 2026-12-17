@@ -4,6 +4,9 @@
   "tagline": "보안의 길을 찾아 정리하고, 필요한 것은 직접 만들어 공개합니다.",
   "topics": "IT · AI · Security",
   "email": "securenomad@naver.com",
+  "links": [
+    {"name": "YouTube", "url": "https://www.youtube.com/@SecureNomad"}
+  ],
   "sites": [
     {
       "id": "patch",

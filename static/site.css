@@ -24,7 +24,7 @@ h1 text,h1 rect{fill:var(--blue)}
 .route{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .route path{fill:none;stroke:var(--gold);stroke-width:3;stroke-dasharray:2 10;stroke-linecap:round}
 .stop{position:absolute;transform:translate(-22px,-50%);display:flex;align-items:center}
-.stop svg{overflow:visible}
+.stop>svg{flex:none;overflow:visible}
 .ring{fill:var(--blue);stroke:var(--gold);stroke-width:3;transition:fill .18s}
 .dot{fill:var(--gold);transition:fill .18s}
 .halo{fill:var(--gold);opacity:0;transform-origin:22px 22px;transition:opacity .18s,transform .18s}
@@ -35,13 +35,15 @@ h1 text,h1 rect{fill:var(--blue)}
 .stop:hover span,.stop:focus-visible span{background:var(--gold);color:var(--blue)}
 
 .me span{margin-left:-10px;font-weight:550}
+.out{margin-left:6px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 /* 처음 열 때 길이 한 번 그려진다 */
 @media (prefers-reduced-motion:no-preference){
   .route{animation:walk 1.5s cubic-bezier(.45,.1,.3,1) both}
-  .stop svg{animation:arrive .45s cubic-bezier(.2,.9,.3,1.3) .55s both}
-  .stop~.stop svg{animation-delay:.8s}
-  .stop~.stop~.stop svg{animation-delay:1.05s}
+  .stop>svg{animation:arrive .45s cubic-bezier(.2,.9,.3,1.3) .55s both}
+  .stop~.stop>svg{animation-delay:.75s}
+  .stop~.stop~.stop>svg{animation-delay:.95s}
+  .stop~.stop~.stop~.stop>svg{animation-delay:1.15s}
   @keyframes walk{from{clip-path:inset(-60% 190% -60% -90%)}to{clip-path:inset(-60% -90% -60% -90%)}}
   @keyframes arrive{from{transform:scale(.5);opacity:.2}}
 }

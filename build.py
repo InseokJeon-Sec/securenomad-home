@@ -39,6 +39,11 @@ def stops(n):
     return [(10 + 74 * i / (n - 1), 62 if i % 2 == 0 else 34) for i in range(n)]
 
 
+def count(conf):
+    """거점 수. 프로필, 사이트들, 바깥 링크 순서로 놓인다."""
+    return 1 + len(conf["sites"]) + len(conf["links"])
+
+
 def route(pts):
     x, y = pts[0]
     d = f"M-90 80C-50 92 {x - 14:g} {y} {x:g} {y}"
@@ -157,11 +162,15 @@ def head(conf, title, share, desc, ld, path="", lang="ko", js=False):
 
 def page(conf, data, today):
     sites, t = conf["sites"], conf["title"]
-    pts = stops(len(sites) + 1)   # 첫 거점은 프로필
+    pts = stops(count(conf))
     marks = "".join(f'<a class="stop" href="{e(s["url"])}"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="20"/><circle class="ring" cx="22" cy="22" r="15"/><circle class="dot" cx="22" cy="22" r="6"/></svg><span>{e(s["name"])}</span></a>' for s in sites)
-    marks = '<a class="stop me" href="about"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="15"/><circle class="ring" cx="22" cy="22" r="9"/></svg><span>Profile</span></a>' + marks
+    small = '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="15"/><circle class="ring" cx="22" cy="22" r="9"/></svg>'
+    marks = f'<a class="stop me" href="about">{small}<span>Profile</span></a>' + marks
+    # SecureNomad 밖으로 나가는 곳은 새 탭으로 열고 화살표를 붙인다
+    marks += "".join(f'<a class="stop me" href="{e(x["url"])}" target="_blank" rel="noopener" aria-label="{e(x["name"])} (새 탭에서 열림)">{small}<span>{e(x["name"])}<svg class="out" width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><path d="M2 9 9 2M3.5 2H9v5.5"/></svg></span></a>' for x in conf["links"])
     cards = "\n".join(CARDS.get(s["id"], plain_card)(s, data.get(s["id"]), today) for s in sites)
-    ld = {"@context": "https://schema.org", "@type": "WebSite", "name": t, "url": conf["url"], "description": conf["tagline"], "inLanguage": "ko"}
+    ld = {"@context": "https://schema.org", "@type": "WebSite", "name": t, "url": conf["url"], "description": conf["tagline"], "inLanguage": "ko",
+          "publisher": {"@type": "Organization", "name": t, "url": conf["url"], "sameAs": [x["url"] for x in conf["links"]]}}
     return head(conf, f'{t} | {conf["topics"]}', t, conf["tagline"], ld, js=True) + f'''<header class="hero"><div class="wrap">
 <h1>{SHIELD}<span>{e(t)}</span></h1>
 <div class="say"><p>{e(conf["tagline"])}</p><p class="topics">&gt;_ {e(conf["topics"])}</p></div>
@@ -220,7 +229,7 @@ def main():
     shutil.rmtree(DIST, ignore_errors=True)
     shutil.copytree(ROOT / "static", DIST)
     css = DIST / "site.css"
-    css.write_text(css.read_text("utf-8") + map_css(stops(len(conf["sites"]) + 1)) + "\n", "utf-8")
+    css.write_text(css.read_text("utf-8") + map_css(stops(count(conf))) + "\n", "utf-8")
     (DIST / "index.html").write_text(page(conf, data, today), "utf-8")
     profile = json.loads((ROOT / "profile.json").read_text("utf-8"))
     (DIST / "en").mkdir()
