@@ -40,8 +40,8 @@ def stops(n):
 
 
 def count(conf):
-    """거점 수. 프로필, 사이트들, 바깥 링크 순서로 놓인다."""
-    return 1 + len(conf["sites"]) + len(conf["links"])
+    """거점 수. 프로필, 사이트들, 바깥 링크, Private 순서로 놓인다."""
+    return 2 + len(conf["sites"]) + len(conf["links"])
 
 
 def route(pts):
@@ -54,8 +54,19 @@ def route(pts):
     return d + f"C{x + 12:g} {y} 150 2 190 6"
 
 
-def map_css(pts):
-    return "".join(f".stop:nth-of-type({i + 1}){{left:{x:g}%;top:{y:g}%}}" for i, (x, y) in enumerate(pts))
+def map_css(n):
+    """거점 위치와, 길이 거점에 닿는 시각(초). 마지막 거점 Private는 좁은 화면에서 빠지므로 따로 계산한다."""
+    def rules(pts):
+        return "".join(f".stop:nth-of-type({i + 1}){{left:{x:g}%;top:{y:g}%;--at:{(x + 15) / 135 * 3.04 - .05:.2f}s}}" for i, (x, y) in enumerate(pts))
+    return f"{rules(stops(n))}\n@media (max-width:700px){{{rules(stops(n - 1))}}}"
+
+
+LOCK = '<svg class="lock" width="13" height="15" viewBox="0 0 13 15" aria-hidden="true"><path d="M3.5 6.5V4a3 3 0 0 1 6 0v2.5"/><rect x="1" y="6.5" width="11" height="7.5" rx="1.8"/></svg>'
+
+
+def private(x):
+    """운영자만 쓰는 곳. 로그인은 그쪽(Cloudflare Access)에서 막는다."""
+    return f'<a class="private" href="{e(x["url"])}" rel="nofollow noreferrer" title="운영자 전용">{LOCK}{e(x["name"])}</a>'
 
 
 # ---------- 카드 ----------
@@ -162,24 +173,26 @@ def head(conf, title, share, desc, ld, path="", lang="ko", js=False):
 
 def page(conf, data, today):
     sites, t = conf["sites"], conf["title"]
-    pts = stops(count(conf))
+    paths = "".join(f'<path class="{c}" d="{route(stops(n))}" vector-effect="non-scaling-stroke"/>' for c, n in (("wide", count(conf)), ("narrow", count(conf) - 1)))
     marks = "".join(f'<a class="stop" href="{e(s["url"])}"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="20"/><circle class="ring" cx="22" cy="22" r="15"/><circle class="dot" cx="22" cy="22" r="6"/></svg><span>{e(s["name"])}</span></a>' for s in sites)
     small = '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="15"/><circle class="ring" cx="22" cy="22" r="9"/></svg>'
     marks = f'<a class="stop me" href="about">{small}<span>Profile</span></a>' + marks
     # SecureNomad 밖으로 나가는 곳은 새 탭으로 열고 화살표를 붙인다
     marks += "".join(f'<a class="stop me" href="{e(x["url"])}" target="_blank" rel="noopener" aria-label="{e(x["name"])} (새 탭에서 열림)">{small}<span>{e(x["name"])}<svg class="out" width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><path d="M2 9 9 2M3.5 2H9v5.5"/></svg></span></a>' for x in conf["links"])
+    own = conf["private"]
+    marks += f'<a class="stop me own" href="{e(own["url"])}" rel="nofollow noreferrer" aria-label="{e(own["name"])} (운영자 전용)">{small}<span>{e(own["name"])}</span></a>'
     cards = "\n".join(CARDS.get(s["id"], plain_card)(s, data.get(s["id"]), today) for s in sites)
     ld = {"@context": "https://schema.org", "@type": "WebSite", "name": t, "url": conf["url"], "description": conf["tagline"], "inLanguage": "ko",
           "publisher": {"@type": "Organization", "name": t, "url": conf["url"], "sameAs": [x["url"] for x in conf["links"]]}}
     return head(conf, f'{t} | {conf["topics"]}', t, conf["tagline"], ld, js=True) + f'''<header class="hero"><div class="wrap">
 <h1>{SHIELD}<span>{e(t)}</span></h1>
 <div class="say"><p>{e(conf["tagline"])}</p><p class="topics">&gt;_ {e(conf["topics"])}</p></div>
-<nav class="map" aria-label="사이트"><svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="{route(pts)}" vector-effect="non-scaling-stroke"/></svg>{marks}</nav>
+<nav class="map" aria-label="사이트"><svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{paths}</svg>{marks}</nav>
 </div></header>
 <main class="wrap cards">
 {cards}
 </main>
-<footer><div class="wrap"><p>{e(t)}</p><a href="mailto:{e(conf["email"])}">{e(conf["email"])}</a></div></footer>
+<footer class="three"><div class="wrap"><p>{e(t)}</p>{private(conf["private"])}<a href="mailto:{e(conf["email"])}">{e(conf["email"])}</a></div></footer>
 </body>
 </html>
 '''
@@ -229,7 +242,7 @@ def main():
     shutil.rmtree(DIST, ignore_errors=True)
     shutil.copytree(ROOT / "static", DIST)
     css = DIST / "site.css"
-    css.write_text(css.read_text("utf-8") + map_css(stops(count(conf))) + "\n", "utf-8")
+    css.write_text(css.read_text("utf-8") + map_css(count(conf)) + "\n", "utf-8")
     (DIST / "index.html").write_text(page(conf, data, today), "utf-8")
     profile = json.loads((ROOT / "profile.json").read_text("utf-8"))
     (DIST / "en").mkdir()

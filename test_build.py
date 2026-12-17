@@ -77,6 +77,11 @@ class Page(unittest.TestCase):
         self.assertEqual(html.count('target="_blank"'), len(self.conf["links"]))
         self.assertIn('<a class="cap" href="https://new.securenomad.kr/">', html)
 
+    def test_private(self):   # 길 끝과 하단에 한 번씩, 검색엔진이 따라가지 않게
+        html = build.page(self.conf, self.data, T)
+        self.assertEqual(html.count(self.conf["private"]["url"]), 2)
+        self.assertEqual(html.count('rel="nofollow noreferrer"'), 2)
+
     def test_about(self):   # 두 언어의 항목 수가 같고, 서로를 가리킨다
         p = json.loads((build.ROOT / "profile.json").read_text("utf-8"))
         shape = lambda x: [(set(s) - {"title"}, [len(v) for k, v in s.items() if k not in ("title", "contact")]) for s in x["sections"]]

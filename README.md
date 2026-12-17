@@ -25,7 +25,7 @@ python3 -m http.server -d dist
 
 `sites.json`의 `sites`에 `id`, `name`, `url`, `desc`를 적으면 지도 거점과 기본 카드가 함께 늘어납니다. 그 사이트의 최신 내용까지 보여 주려면 `collect.py`에 수집 함수를, `build.py`의 `CARDS`에 전용 카드를 추가합니다.
 
-`links`는 카드 없이 길 끝에 작은 거점으로만 나오는 바깥 주소(YouTube)입니다. 새 탭으로 열립니다.
+`links`는 카드 없이 길 끝에 작은 거점으로만 나오는 바깥 주소(YouTube)입니다. 새 탭으로 열립니다. `private`은 운영자 전용 링크로, 길 끝(폭 700px 이하에서는 숨김)과 하단에 흐리게 나옵니다.
 
 ## 보여 주는 규칙
 
