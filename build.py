@@ -59,6 +59,11 @@ def row(href, lead, name, sub, attr=""):
             + (f"<span>{e(sub)}</span>" if sub else "") + "</span></a></li>")
 
 
+def cap(s):
+    """카드 윗부분. 이름, 설명, 버튼 어디를 눌러도 그 사이트로 간다."""
+    return f'<a class="cap" href="{e(s["url"])}"><h2>{e(s["name"])}</h2><span class="open">열기</span><p class="desc">{e(s["desc"])}</p></a>'
+
+
 def patch_card(s, d, today):
     u = s["url"]
     period = {"week": "이번 주", "month": "이번 달"}[d["fresh"]["period"]]
@@ -71,7 +76,7 @@ def patch_card(s, d, today):
         report = None
     asof = datetime.fromisoformat(d["asOf"].replace("Z", "+00:00")).astimezone(KST)
     return f'''<article class="card patch">
-<div><h2>{e(s["name"])}</h2><p class="desc">{e(s["desc"])}</p></div>
+{cap(s)}
 <section class="lead"><h3>{period} 현황</h3>
 <div class="nums">
 <a href="{e(u)}#/list?seen={d["fresh"]["period"]}&amp;pri=1"><b class="red">{d["fresh"]["n"]:,}<small>건</small></b>즉시 등급에 새로 오름</a>
@@ -84,7 +89,6 @@ def patch_card(s, d, today):
 <section><h3>우선순위를 나누는 기준</h3>
 <dl class="grades"><div><dt class="g1">즉시</dt><dd>실제 악용이 확인됨</dd></div><div><dt class="g2">우선</dt><dd>곧 악용될 가능성이 높음</dd></div><div><dt class="g3">계획</dt><dd>심각도 또는 징후가 있음</dd></div><div><dt class="g4">관찰</dt><dd>뚜렷한 위험 신호 없음</dd></div></dl>
 <p class="note">CISA KEV, EPSS, NVD 등 공개 자료로 매일 갱신합니다. {asof.month}월 {asof.day}일 {asof:%H:%M} 기준이며, 조치 기한은 미국 연방기관에 적용되는 날짜입니다.</p></section>
-<a class="open" href="{e(u)}">{e(s["name"])} 열기</a>
 </article>'''
 
 
@@ -96,19 +100,17 @@ def wiki_card(s, d, _today):
     rows = "".join(row(p["link"], f'<time datetime="{e(p["date"])}">{md(p["date"])}</time>', p["name"], p["sub"]) for p in d["posts"])
     fields = "".join(f'<li><a href="{e(u + path)}"><b>{e(n)}</b>{e(t)}</a></li>' for n, t, path in s["fields"])
     return f'''<article class="card wiki">
-<div><h2>{e(s["name"])}</h2><p class="desc">{e(s["desc"])}</p></div>
+{cap(s)}
 {brief}
 <section><h3>새 글</h3><ul class="rows">{rows}</ul></section>
 <section><h3>분야별로 보기</h3><ul class="fields">{fields}</ul></section>
-<a class="open" href="{e(u)}">{e(s["name"])} 열기</a>
 </article>'''
 
 
 def plain_card(s, _d, _today):
     """전용 카드가 없는 새 사이트. sites.json에 이름, 주소, 설명만 적으면 나온다."""
     return f'''<article class="card plain">
-<div><h2>{e(s["name"])}</h2><p class="desc">{e(s["desc"])}</p></div>
-<a class="open" href="{e(s["url"])}">{e(s["name"])} 열기</a>
+{cap(s)}
 </article>'''
 
 

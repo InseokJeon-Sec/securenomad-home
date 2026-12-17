@@ -74,7 +74,7 @@ class Page(unittest.TestCase):
         html = build.page(self.conf, self.data, T)
         self.assertEqual(html.count('class="stop"'), 3)
         self.assertEqual(html.count('class="stop me"'), 1)
-        self.assertIn("새 사이트 열기", html)
+        self.assertIn('<a class="cap" href="https://new.securenomad.kr/">', html)
 
     def test_about(self):   # 두 언어의 항목 수가 같고, 서로를 가리킨다
         p = json.loads((build.ROOT / "profile.json").read_text("utf-8"))

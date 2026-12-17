@@ -83,10 +83,15 @@ dd{color:var(--sub)}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:4px 8px;margin-inline:-12px}
 .fields a{display:block;height:100%;padding:8px 12px;border-radius:8px;line-height:1.5;color:var(--sub)}
 .fields b{display:block;font-size:17px;font-weight:680;color:#eaeff6}
-.open{align-self:flex-start;display:flex;align-items:center;min-height:48px;margin-top:auto;padding:0 22px;border-radius:10px;background:var(--blue);color:#fff;font-size:17px;font-weight:680}
-.open:hover{background:#15366a}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:16px;margin:-14px;padding:14px;border-radius:12px}
+.cap .desc{grid-column:1/-1}
+.open{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;background:var(--blue);color:#fff;font-size:17px;font-weight:680;transition:background-color .18s}
+.open::after{content:'';width:8px;height:8px;border:solid currentColor;border-width:2.5px 2.5px 0 0;transform:rotate(45deg);transition:transform .18s}
+.cap:hover{background:var(--hover)}
+.cap:hover .open{background:#15366a}
+.cap:hover .open::after{transform:translateX(3px) rotate(45deg)}
 .wiki .open{background:#eaeff6;color:#11161f}
-.wiki .open:hover{background:#fff}
+.wiki .cap:hover .open{background:#fff}
 
 footer{background:#11161f;color:#eaeff6}
 footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 48px;padding-block:clamp(28px,3vw,44px)}
