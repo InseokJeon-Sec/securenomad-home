@@ -1,0 +1,29 @@
+{
+  "title": "SecureNomad",
+  "url": "https://securenomad.kr/",
+  "tagline": "보안의 길을 찾아 정리하고, 필요한 것은 직접 만들어 공개합니다.",
+  "topics": "IT · AI · Security",
+  "email": "securenomad@naver.com",
+  "sites": [
+    {
+      "id": "patch",
+      "name": "Patch First",
+      "url": "https://patch.securenomad.kr/",
+      "desc": "무엇부터 고칠지 알려 주는 취약점 우선순위 대시보드입니다."
+    },
+    {
+      "id": "wiki",
+      "name": "Wiki",
+      "url": "https://wiki.securenomad.kr/",
+      "desc": "이게 무엇이고 왜 중요한지 찾아보는 보안, AI, IT 지식 저장소입니다.",
+      "fields": [
+        ["AI", "LLM, RAG, 에이전트", "ai"],
+        ["Security", "관제, AI 보안, 인증서", "security"],
+        ["Lab", "격리 환경 진단 실습", "lab/ai-pentest/approach-and-ethics"],
+        ["Certs", "AWS 자격증 정리", "certs/overview"],
+        ["IT", "시스템과 사이트 구축", "it"],
+        ["Topics", "분야별 공부 노트", "topics"]
+      ]
+    }
+  ]
+}

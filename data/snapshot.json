@@ -1,0 +1,230 @@
+{
+ "patch": {
+  "asOf": "2026-12-17T02:04:18Z",
+  "fresh": {
+   "period": "week",
+   "n": 24
+  },
+  "dues": [
+   "2026-12-17",
+   "2026-12-18",
+   "2026-12-18",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-19",
+   "2026-12-23",
+   "2026-12-23",
+   "2026-12-24",
+   "2026-12-30",
+   "2026-12-30",
+   "2026-12-30",
+   "2026-12-30"
+  ],
+  "items": [
+   {
+    "id": "CVE-2026-87887",
+    "name": "Acronis Backup",
+    "line": "잘못된 인가",
+    "due": "2026-12-17"
+   },
+   {
+    "id": "CVE-2026-123903",
+    "name": "VMware vCenter Server",
+    "line": "디렉터리 서비스의 인증을 우회해 관리자 권한 획득",
+    "due": "2026-12-18"
+   },
+   {
+    "id": "CVE-2026-142119",
+    "name": "ONLYOFFICE Workspace",
+    "line": "Linux 설치본의 로그인 페이지에서 인증 없이 명령 실행",
+    "due": "2026-12-18"
+   },
+   {
+    "id": "CVE-2026-131524",
+    "name": "Cisco Secure Firewall ASA, FTD",
+    "line": "원격 접속 VPN의 웹 서버에서 로그인 없이 코드 실행",
+    "due": "2026-12-19"
+   },
+   {
+    "id": "CVE-2026-142383",
+    "name": "Fortinet FortiWeb",
+    "line": "웹 방화벽 관리 화면의 로그인을 건너뛰고 관리자 요청 실행",
+    "due": "2026-12-19"
+   },
+   {
+    "id": "CVE-2026-120017",
+    "name": "SAP NetWeaver AS ABAP",
+    "line": "SAML 로그인 서명을 확인하지 않아 아무 사용자로나 로그인",
+    "due": "2026-12-19"
+   },
+   {
+    "id": "CVE-2026-145705",
+    "name": "Windows HTTP.sys (IIS2Bleed)",
+    "line": "IIS 서버의 메모리가 새어 나가 machineKey까지 유출 가능",
+    "due": "2026-12-19"
+   },
+   {
+    "id": "CVE-2026-58072",
+    "name": "Veeam Service Provider Console",
+    "line": "에이전트로 위장해 자격 증명 탈취, 관리 서버에 파일 쓰기",
+    "due": "2026-12-19"
+   },
+   {
+    "id": "CVE-2025-29927",
+    "name": "Next.js",
+    "line": "미들웨어의 권한 확인을 건너뛰고 보호된 페이지에 접근",
+    "due": "2026-12-19"
+   },
+   {
+    "id": "CVE-2026-41225",
+    "name": "F5 BIG-IP",
+    "line": "관리자 계정으로 iControl REST를 통해 임의 명령 실행",
+    "due": "2026-12-19"
+   },
+   {
+    "id": "CVE-2022-0342",
+    "name": "Zyxel 여러 Firewalls",
+    "line": "인증 미흡",
+    "due": "2026-12-19"
+   },
+   {
+    "id": "CVE-2023-45648",
+    "name": "Apache Tomcat",
+    "line": "입력값 검증 미흡",
+    "due": "2026-12-19"
+   },
+   {
+    "id": "CVE-2025-4388",
+    "name": "Liferay Portal and DXP",
+    "line": "크로스사이트 스크립팅(XSS)",
+    "due": "2026-12-19"
+   },
+   {
+    "id": "CVE-2024-38474",
+    "name": "Apache HTTP Server",
+    "line": "출력 인코딩 미흡",
+    "due": "2026-12-19"
+   },
+   {
+    "id": "CVE-2024-37152",
+    "name": "Argo CD",
+    "line": "인증 미흡",
+    "due": "2026-12-19"
+   },
+   {
+    "id": "CVE-2022-32793",
+    "name": "Apple 여러 제품",
+    "line": "범위 밖 쓰기",
+    "due": "2026-12-19"
+   },
+   {
+    "id": "CVE-2025-46337",
+    "name": "ADOdb",
+    "line": "SQL 인젝션",
+    "due": "2026-12-19"
+   },
+   {
+    "id": "CVE-2026-86934",
+    "name": "Claris FileMaker Server",
+    "line": "보호 메커니즘 실패",
+    "due": "2026-12-19"
+   },
+   {
+    "id": "CVE-2026-144435",
+    "name": "F5 AI Guardrails and Red Team",
+    "line": "서버 측 요청 위조(SSRF)",
+    "due": "2026-12-23"
+   },
+   {
+    "id": "CVE-2026-23871",
+    "name": "Meta Platforms WhatsApp",
+    "line": "입력값 검증 미흡",
+    "due": "2026-12-23"
+   },
+   {
+    "id": "CVE-2026-0342",
+    "name": "Palo Alto Networks PAN-OS",
+    "line": "전자서명 검증 미흡",
+    "due": "2026-12-24"
+   },
+   {
+    "id": "CVE-2025-4123",
+    "name": "Grafana",
+    "line": "크로스사이트 스크립팅(XSS)",
+    "due": "2026-12-30"
+   },
+   {
+    "id": "CVE-2025-54249",
+    "name": "Adobe Experience Manager",
+    "line": "서버 측 요청 위조(SSRF)",
+    "due": "2026-12-30"
+   },
+   {
+    "id": "CVE-2024-3157",
+    "name": "Google Chromium",
+    "line": "범위 밖 쓰기",
+    "due": "2026-12-30"
+   }
+  ],
+  "report": {
+   "id": "2026-12-17",
+   "date": "2026-12-17",
+   "title": "방화벽, 가상화, 업무 시스템에 악용이 몰린 한 주"
+  }
+ },
+ "wiki": {
+  "brief": {
+   "headline": "패치 하루 만에 대량 악용된 IIS 결함 NemesIIS와 KEV 12건, 10번째 ICS 악성코드 TURNTAG와 LG에너지솔루션 복구",
+   "name": "주간 보안 브리핑 2026-W50",
+   "span": "12월 7일 ~ 12월 13일",
+   "link": "https://wiki.securenomad.kr/news/2026/12/14/security-weekly-w50"
+  },
+  "posts": [
+   {
+    "date": "2026-12-16",
+    "name": "NHN클라우드 침해",
+    "sub": "GPU 드라이버에서 하이퍼바이저로, 공유 인프라의 공동 운명",
+    "link": "https://wiki.securenomad.kr/notes/2026/12/16/nhn-cloud-gpu-hypervisor"
+   },
+   {
+    "date": "2026-12-14",
+    "name": "NemesIIS",
+    "sub": "ASP.NET·IIS를 노린 무인증 원격코드실행, 지금 업계가 대응 중",
+    "link": "https://wiki.securenomad.kr/notes/2026/12/14/nemesiis-asp-net-iis"
+   },
+   {
+    "date": "2026-12-14",
+    "name": "TeamViewer CVSS 10.0",
+    "sub": "클릭도 로그인도 없이 원격 장악, 포터블까지 지금 패치",
+    "link": "https://wiki.securenomad.kr/notes/2026/12/14/teamviewer-cvss10-cve-2026-125690"
+   },
+   {
+    "date": "2026-12-09",
+    "name": "창과 방패",
+    "sub": "공격자는 이제 '우리의 방어'를 읽고 움직인다",
+    "link": "https://wiki.securenomad.kr/notes/2026/12/09/spear-and-shield-supply-chain"
+   },
+   {
+    "date": "2026-12-07",
+    "name": "주간 보안 브리핑 2026-W49",
+    "sub": "11월 30일 ~ 12월 6일",
+    "link": "https://wiki.securenomad.kr/news/2026/12/07/security-weekly-w49"
+   }
+  ]
+ }
+}

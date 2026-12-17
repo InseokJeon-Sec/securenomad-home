@@ -1,0 +1,65 @@
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:              # UTC. Patch First 수집이 끝난 뒤에 돈다
+    - cron: '52 22 * * *'      # 07:52 KST (이때만 실행 기록도 남긴다)
+    - cron: '52 4,10,16 * * *' # 13:52, 19:52, 01:52 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest
+      - run: python3 -u build.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  # 공개 저장소는 60일 동안 활동이 없으면 예약 실행이 꺼진다.
+  # 하루 한 번 status 브랜치에 날짜를 남겨 막는다. main은 건드리지 않는다.
+  record:
+    if: github.event.schedule == '52 22 * * *'
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin refs/heads/status >/dev/null; then
+            git fetch --depth 1 origin status
+            git switch -C status FETCH_HEAD
+          else
+            git switch --orphan status
+          fi
+          date -u +%FT%TZ > last-run.txt
+          git add last-run.txt
+          git commit -qm "실행 기록"
+          git push origin status

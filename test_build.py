@@ -1,0 +1,80 @@
+"""python3 -m unittest  인터넷 없이 고르는 규칙과 화면 출력을 확인한다."""
+import json
+import unittest
+from datetime import date
+from unittest import mock
+
+import build
+import collect as c
+
+T = date(2026, 12, 17)
+COLS = ["id", "vendor", "product", "type", "epss", "pri", "due", "seen"]
+
+
+def dash(queue, fresh=()):
+    return {"generatedAt": "2026-12-17T02:04:18Z", "cols": COLS, "queue": queue, "fresh": list(fresh)}
+
+
+def row(n, due, name="제품", epss=0.1):
+    return [f"CVE-2026-{n}", "벤더", name, "유형", epss, 1, due, "2026-12-17"]
+
+
+def feed(*posts):
+    items = "".join(f"<item><title><![CDATA[{t}]]></title><link>{l}</link><pubDate>{d}</pubDate><description><![CDATA[{x}]]></description></item>" for t, l, d, x in posts)
+    return f"<rss><channel>{items}</channel></rss>".encode()
+
+
+class Pick(unittest.TestCase):
+    def test_due_order(self):
+        q = [row(1001, "2026-12-19", "나중"), row(1002, "2026-12-16", "지남"), row(1003, "2026-12-18", "먼저"),
+             row(1004, "2026-12-19", "리포트", 0), row(1005, "2026-12-19", "높음", 0.9)]
+        rep = [{"id": "2026-12-17", "date": "2026-12-17", "title": "제목"}]
+        out = c.pick_patch(dash(q), rep, {"items": [{"name": "이름", "cves": ["CVE-2026-1004"], "line": "설명"}]}, T)
+        self.assertEqual([i["name"] for i in out["items"]], ["벤더 먼저", "이름", "벤더 높음", "벤더 나중"])
+        self.assertEqual(len(out["dues"]), 4)
+
+    def test_report_expires(self):
+        rep = [{"id": "2026-12-09", "date": "2026-12-09", "title": "지난 리포트"}]
+        self.assertIsNone(c.pick_patch(dash([]), rep, {"items": []}, T)["report"])
+
+    def test_week_then_month(self):
+        f = [row(1, "", "a")[:7] + ["2026-12-14"], row(2, "", "b")[:7] + ["2026-12-13"]]
+        self.assertEqual(c.pick_patch(dash([], f), [], None, T)["fresh"], {"period": "week", "n": 1})
+        self.assertEqual(c.pick_patch(dash([], f), [], None, date(2026, 12, 21))["fresh"], {"period": "month", "n": 2})
+
+    def test_wiki(self):
+        news = c.parse_feed(feed(
+            ("주간 보안 브리핑 2026-W50 (12월 7일 ~ 12월 13일)", c.WIKI + "news/a", "Mon, 14 Dec 2026 00:00:00 GMT", "하나, 둘, 셋과 넷 등 12월 둘째 주 보안 이슈 정리"),
+            ("바깥 글", "https://example.com/x", "Mon, 14 Dec 2026 00:00:00 GMT", "")))
+        notes = c.parse_feed(feed(("제목 — 부제", c.WIKI + "notes/b", "Wed, 16 Dec 2026 00:00:00 GMT", "")))
+        out = c.pick_wiki(news, notes)
+        self.assertEqual(out["brief"]["headline"], "하나, 둘")
+        self.assertEqual([(p["name"], p["sub"]) for p in out["posts"]], [("제목", "부제")])
+
+    def test_failure_keeps_old(self):
+        with mock.patch.object(c, "fetch", side_effect=OSError("끊김")):
+            self.assertEqual(c.collect(), json.loads((c.ROOT / "data/snapshot.json").read_text("utf-8")))
+
+
+class Page(unittest.TestCase):
+    def setUp(self):
+        self.conf = json.loads((build.ROOT / "sites.json").read_text("utf-8"))
+        self.data = json.loads((build.ROOT / "data/snapshot.json").read_text("utf-8"))
+
+    def test_escapes(self):
+        self.data["wiki"]["posts"][0]["name"] = "<script>alert(1)</script>"
+        html = build.page(self.conf, self.data, T)
+        self.assertNotIn("<script>alert", html)
+
+    def test_new_site(self):
+        self.conf["sites"].append({"id": "new", "name": "새 사이트", "url": "https://new.securenomad.kr/", "desc": "설명"})
+        html = build.page(self.conf, self.data, T)
+        self.assertEqual(html.count('class="stop"'), 3)
+        self.assertIn("새 사이트 열기", html)
+
+    def test_year_later(self):   # 오래된 값만 남아도 페이지는 만들어진다
+        self.assertIn("기한이 남은 항목이 없습니다.", build.page(self.conf, self.data, date(2027, 12, 17)))
+
+
+if __name__ == "__main__":
+    unittest.main()

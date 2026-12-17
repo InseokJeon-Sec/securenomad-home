@@ -1,0 +1,153 @@
+"""Patch First와 Wiki에서 대문에 보여 줄 내용만 추린다. 표준 라이브러리만 쓴다.
+
+한쪽을 읽지 못하면 지금 공개된 대문의 값, 그다음 data/snapshot.json의 값을 쓴다.
+"""
+import json
+import re
+import sys
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import date, datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+
+ROOT = Path(__file__).parent
+PATCH = "https://patch.securenomad.kr/"
+WIKI = "https://wiki.securenomad.kr/"
+LIVE = "https://securenomad.kr/data.json"
+KST = timezone(timedelta(hours=9))
+CVE = re.compile(r"CVE-\d{4}-\d{4,}")
+
+
+def fetch(url, tries=3):
+    req = urllib.request.Request(url, headers={"User-Agent": "securenomad-home"})
+    for n in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read()
+        except OSError:
+            if n == tries - 1:
+                raise
+
+
+def text(s, limit=160):
+    s = re.sub(r"\s+", " ", str(s or "")).strip()
+    return s if len(s) <= limit else s[:limit - 1].rstrip() + "…"
+
+
+def target(vendor, product):
+    """벤더와 제품 이름이 겹치면 한 번만 쓴다."""
+    product = (product or "").replace("Multiple Products", "여러 제품").replace("Multiple ", "여러 ")
+    if not vendor or not product:
+        return product or vendor or ""
+    return product if product.lower().split()[0] == vendor.lower().split()[0] else f"{vendor} {product}"
+
+
+def pick_patch(dash, reports, report, today):
+    cols = {c: i for i, c in enumerate(dash["cols"])}
+    get = lambda r, c: r[cols[c]]
+    monday = str(today - timedelta(days=today.weekday()))
+    month = f"{today:%Y-%m}-01"
+    now1 = [get(r, "seen") for r in dash["fresh"] if get(r, "pri") == 1]
+    week = sum(s >= monday for s in now1)
+    fresh = {"period": "week", "n": week} if week else {"period": "month", "n": sum(s >= month for s in now1)}
+
+    recent = reports and (today - date.fromisoformat(reports[0]["date"])).days <= 7
+    info = {}   # CVE -> (리포트에서 다룬 순서, 이름, 한 줄 설명)
+    if recent and report:
+        for i, it in enumerate(report["items"]):
+            for c in it["cves"]:
+                info[c] = (i, it["name"], it["line"])
+
+    queue = sorted((r for r in dash["queue"] if get(r, "due") >= str(today)), key=lambda r: (
+        get(r, "due"), info.get(get(r, "id"), (99,))[0], -(get(r, "epss") or 0), get(r, "id")))
+    items, names = [], set()
+    for r in queue:
+        cid = get(r, "id")
+        if not CVE.fullmatch(cid):
+            continue
+        _, name, line = info.get(cid, (99, target(get(r, "vendor"), get(r, "product")), get(r, "type")))
+        if name in names:   # 같은 제품은 한 줄만
+            continue
+        names.add(name)
+        items.append({"id": cid, "name": text(name, 60), "line": text(line, 80), "due": get(r, "due")})
+    return {
+        "asOf": dash["generatedAt"], "fresh": fresh,
+        "dues": [get(r, "due") for r in queue],
+        "items": items[:30],     # 날짜가 지나면 화면에서 빠지므로 넉넉히 둔다
+        "report": {"id": reports[0]["id"], "date": reports[0]["date"], "title": text(reports[0]["title"])} if recent else None,
+    }
+
+
+def patch(today):
+    get = lambda p: json.loads(fetch(f"{PATCH}data/{p}"))
+    reports = get("reports/index.json")["reports"]
+    report = get(f"reports/{reports[0]['id']}.json") if reports else None
+    return pick_patch(get("dash.json"), reports, report, today)
+
+
+def parse_feed(raw):
+    out = []
+    for i in ET.fromstring(raw).iter("item"):
+        link = (i.findtext("link") or "").strip()
+        if link.startswith(WIKI):
+            out.append({"title": text(i.findtext("title")), "link": link,
+                        "date": str(parsedate_to_datetime(i.findtext("pubDate")).date()),
+                        "desc": text(i.findtext("description"), 400)})
+    return out
+
+
+def headline(desc):
+    """주간 브리핑 설명에서 앞의 두 소식만 제목으로 쓴다."""
+    desc = re.sub(r"\s*등 \d+월 \S+ 주 보안 이슈 정리$", "", desc)
+    parts = desc.split(", ")
+    two = ", ".join(parts[:2])
+    return two if len(two) <= 80 else text(parts[0], 80)
+
+
+def split_title(t):
+    m = re.fullmatch(r"(주간 보안 브리핑 \S+) \((.+)\)", t)
+    if m:
+        return m.group(1), m.group(2)
+    a, _, b = t.partition(" — ")
+    return a, b
+
+
+def pick_wiki(news, notes):
+    brief = next((p for p in news if p["title"].startswith("주간 보안 브리핑")), None)
+    posts = sorted((p for p in notes + news if p is not brief), key=lambda p: p["date"], reverse=True)[:5]
+    out = {"brief": None, "posts": []}
+    if brief:
+        name, span = split_title(brief["title"])
+        out["brief"] = {"headline": headline(brief["desc"]), "name": name, "span": span, "link": brief["link"]}
+    for p in posts:
+        a, b = split_title(p["title"])
+        out["posts"].append({"date": p["date"], "name": a, "sub": b, "link": p["link"]})
+    if not out["posts"]:
+        raise ValueError("위키 글이 없습니다")
+    return out
+
+
+def wiki(_today):
+    return pick_wiki(parse_feed(fetch(f"{WIKI}news/rss.xml")), parse_feed(fetch(f"{WIKI}notes/rss.xml")))
+
+
+def collect(offline=False):
+    today = datetime.now(KST).date()
+    snap = json.loads((ROOT / "data" / "snapshot.json").read_text("utf-8"))
+    if offline:
+        return snap
+    out, live = {}, None
+    for name, job in (("patch", patch), ("wiki", wiki)):
+        try:
+            out[name] = job(today)
+            print(f"{name}: 새로 가져옴")
+        except Exception as e:   # 한쪽이 실패해도 대문은 계속 열려 있어야 한다
+            print(f"::warning::{name} 수집 실패, 이전 값 사용: {type(e).__name__} {e}", file=sys.stderr)
+            if live is None:
+                try:
+                    live = json.loads(fetch(LIVE, tries=1))
+                except Exception:
+                    live = {}
+            out[name] = live.get(name) or snap[name]
+    return out

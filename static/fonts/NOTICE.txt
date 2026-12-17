@@ -1,0 +1,3 @@
+sn-sans.woff2 : Pretendard (c) 2021 Kil Hyung-jin 의 수정본(글자와 굵기 범위 축소, 이름 변경). SIL OFL 1.1, OFL-Pretendard.txt 참고
+mono.woff2    : JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors 의 일부 글자. SIL OFL 1.1
+                https://github.com/JetBrains/JetBrainsMono
