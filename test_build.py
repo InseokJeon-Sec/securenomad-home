@@ -1,4 +1,6 @@
 """python3 -m unittest  인터넷 없이 고르는 규칙과 화면 출력을 확인한다."""
+import contextlib
+import io
 import json
 import unittest
 from datetime import date
@@ -52,7 +54,8 @@ class Pick(unittest.TestCase):
         self.assertEqual([(p["name"], p["sub"]) for p in out["posts"]], [("제목", "부제")])
 
     def test_failure_keeps_old(self):
-        with mock.patch.object(c, "fetch", side_effect=OSError("끊김")):
+        # 일부러 낸 실패가 실행 기록에 경고로 남지 않게 출력을 가린다
+        with mock.patch.object(c, "fetch", side_effect=OSError("끊김")), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(c.collect(), json.loads((c.ROOT / "data/snapshot.json").read_text("utf-8")))
 
 

@@ -14,7 +14,7 @@ from collect import KST, collect
 
 ROOT = Path(__file__).parent
 DIST = ROOT / "dist"
-SHIELD = ('<svg width="32" height="32" viewBox="0 0 128 128" aria-hidden="true"><path d="M64 10 112 26v38c0 30-22 48-48 56-26-8-48-26-48-56V26z" fill="#fff"/>'
+SHIELD = ('<svg viewBox="16 10 96 110" aria-hidden="true"><path d="M64 10 112 26v38c0 30-22 48-48 56-26-8-48-26-48-56V26z" fill="#fff"/>'
           '<text x="64" y="68" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="38" text-anchor="middle" letter-spacing="-2">SN</text>'
           '<path d="m46 82 10 8-10 8" fill="none" stroke="#1c4580" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="62" y="94" width="20" height="6" rx="3"/></svg>')
 
@@ -35,8 +35,8 @@ def stops(n):
     if n == 1:
         return [(50, 40)]
     if n == 2:
-        return [(25, 60), (73, 26)]
-    return [(14 + 72 * i / (n - 1), 60 if i % 2 == 0 else 24) for i in range(n)]
+        return [(14, 62), (60, 34)]
+    return [(10 + 74 * i / (n - 1), 62 if i % 2 == 0 else 34) for i in range(n)]
 
 
 def route(pts):
@@ -118,7 +118,6 @@ CARDS = {"patch": patch_card, "wiki": wiki_card}
 def page(conf, data, today):
     sites, t = conf["sites"], conf["title"]
     pts = stops(len(sites))
-    links = "".join(f'<a href="{e(s["url"])}">{e(s["name"])}</a>' for s in sites)
     marks = "".join(f'<a class="stop" href="{e(s["url"])}"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="20"/><circle class="ring" cx="22" cy="22" r="15"/><circle class="dot" cx="22" cy="22" r="6"/></svg><span>{e(s["name"])}</span></a>' for s in sites)
     cards = "\n".join(CARDS.get(s["id"], plain_card)(s, data.get(s["id"]), today) for s in sites)
     ld = json.dumps({"@context": "https://schema.org", "@type": "WebSite", "name": t, "url": conf["url"], "description": conf["tagline"], "inLanguage": "ko"}, ensure_ascii=False).replace("<", "\\u003c")
@@ -152,10 +151,9 @@ def page(conf, data, today):
 </head>
 <body>
 <header class="hero"><div class="wrap">
-<div class="top"><a class="brand" href="./" aria-label="{e(t)} 첫 화면">{SHIELD}<span>{e(t)}</span></a><nav aria-label="사이트">{links}</nav></div>
-<nav class="map" aria-label="사이트 지도"><svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="{route(pts)}" vector-effect="non-scaling-stroke"/></svg>{marks}</nav>
-<h1>{e(t)}</h1>
+<h1>{SHIELD}<span>{e(t)}</span></h1>
 <div class="say"><p>{e(conf["tagline"])}</p><p class="topics">&gt;_ {e(conf["topics"])}</p></div>
+<nav class="map" aria-label="사이트"><svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="{route(pts)}" vector-effect="non-scaling-stroke"/></svg>{marks}</nav>
 </div></header>
 <main class="wrap cards">
 {cards}

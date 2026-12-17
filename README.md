@@ -22,7 +22,7 @@ python3 -m http.server -d dist
 
 ## 새 사이트 추가
 
-`sites.json`의 `sites`에 `id`, `name`, `url`, `desc`를 적으면 지도 거점, 상단 메뉴, 기본 카드가 함께 늘어납니다. 그 사이트의 최신 내용까지 보여 주려면 `collect.py`에 수집 함수를, `build.py`의 `CARDS`에 전용 카드를 추가합니다.
+`sites.json`의 `sites`에 `id`, `name`, `url`, `desc`를 적으면 지도 거점과 기본 카드가 함께 늘어납니다. 그 사이트의 최신 내용까지 보여 주려면 `collect.py`에 수집 함수를, `build.py`의 `CARDS`에 전용 카드를 추가합니다.
 
 ## 보여 주는 규칙
 
