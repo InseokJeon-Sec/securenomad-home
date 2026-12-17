@@ -144,7 +144,7 @@ def head(conf, title, share, desc, ld, path="", lang="ko", js=False):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <meta name="theme-color" content="#1c4580">
@@ -161,7 +161,9 @@ def head(conf, title, share, desc, ld, path="", lang="ko", js=False):
 <meta property="og:image:alt" content="{e(conf["title"])}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{up}img/favicon.ico">
-<link rel="apple-touch-icon" href="{up}img/logo192.png">
+<link rel="apple-touch-icon" href="{up}img/app-180.png">
+<link rel="manifest" href="{up}manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="{e(conf["title"])}">
 <link rel="preload" href="{up}fonts/sn-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{up}site.css">
 {f'<script src="{up}site.js" defer></script>' if js else ""}
