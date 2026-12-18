@@ -30,13 +30,14 @@ def left(due, today):
 
 
 # ---------- 지도 ----------
-def stops(n):
+def stops(n, narrow=False):
     """거점 n개의 위치(%). 사이트가 늘면 길이 이어진다."""
     if n == 1:
         return [(50, 40)]
     if n == 2:
         return [(14, 62), (60, 34)]
-    return [(10 + 74 * i / (n - 1), 62 if i % 2 == 0 else 34) for i in range(n)]
+    low, high = (68, 44) if narrow else (62, 34)   # 좁은 화면은 위쪽 거점의 이름을 위에 붙이므로 조금 내린다
+    return [(10 + 74 * i / (n - 1), low if i % 2 == 0 else high) for i in range(n)]
 
 
 def count(conf):
@@ -58,7 +59,7 @@ def map_css(n):
     """거점 위치와, 길이 거점에 닿는 시각(초). 마지막 거점 Private는 좁은 화면에서 빠지므로 따로 계산한다."""
     def rules(pts):
         return "".join(f".stop:nth-of-type({i + 1}){{left:{x:g}%;top:{y:g}%;--at:{(x + 15) / 135 * 3.04 - .05:.2f}s}}" for i, (x, y) in enumerate(pts))
-    return f"{rules(stops(n))}\n@media (max-width:700px){{{rules(stops(n - 1))}}}"
+    return f"{rules(stops(n))}\n@media (max-width:700px){{{rules(stops(n - 1, True))}}}"
 
 
 LOCK = '<svg class="lock" width="13" height="15" viewBox="0 0 13 15" aria-hidden="true"><path d="M3.5 6.5V4a3 3 0 0 1 6 0v2.5"/><rect x="1" y="6.5" width="11" height="7.5" rx="1.8"/></svg>'
@@ -108,17 +109,26 @@ def patch_card(s, d, today):
 </article>'''
 
 
-def wiki_card(s, d, _today):
-    u, b = s["url"], d["brief"]
+def news_card(s, d, _today):
+    b = d["brief"]
     md = lambda x: f"{int(x[5:7])}.{x[8:10]}"
     brief = f'''<section class="lead"><h3>최신 주간 브리핑</h3>
 <a class="brief" href="{e(b["link"])}"><b>{e(b["headline"])}</b><span>{e(b["name"])}, {e(b["span"])}</span></a></section>''' if b else ""
     rows = "".join(row(p["link"], f'<time datetime="{e(p["date"])}">{md(p["date"])}</time>', p["name"], p["sub"]) for p in d["posts"])
-    fields = "".join(f'<li><a href="{e(u + path)}"><b>{e(n)}</b>{e(t)}</a></li>' for n, t, path in s["fields"])
-    return f'''<article class="card wiki">
+    return f'''<article class="card news">
 {cap(s)}
 {brief}
 <section><h3>새 글</h3><ul class="rows">{rows}</ul></section>
+<p class="feeds">RSS로 받아 보기 <a href="{e(s["url"])}rss.xml">News</a><a href="{e(s["url"])}notes/rss.xml">Notes</a></p>
+</article>'''
+
+
+def wiki_card(s, _d, _today):
+    """위키는 매일 바뀌는 숫자가 없으므로 분야 목록을 넓게 보여 준다."""
+    u = s["url"]
+    fields = "".join(f'<li><a href="{e(u + path)}"><b>{e(n)}</b>{e(t)}</a></li>' for n, t, path in s["fields"])
+    return f'''<article class="card wiki">
+{cap(s)}
 <section><h3>분야별로 보기</h3><ul class="fields">{fields}</ul></section>
 </article>'''
 
@@ -130,7 +140,7 @@ def plain_card(s, _d, _today):
 </article>'''
 
 
-CARDS = {"patch": patch_card, "wiki": wiki_card}
+CARDS = {"patch": patch_card, "news": news_card, "wiki": wiki_card}
 
 
 def head(conf, title, share, desc, ld, path="", lang="ko", js=False):
@@ -175,7 +185,7 @@ def head(conf, title, share, desc, ld, path="", lang="ko", js=False):
 
 def page(conf, data, today):
     sites, t = conf["sites"], conf["title"]
-    paths = "".join(f'<path class="{c}" d="{route(stops(n))}" vector-effect="non-scaling-stroke"/>' for c, n in (("wide", count(conf)), ("narrow", count(conf) - 1)))
+    paths = "".join(f'<path class="{c}" d="{route(stops(n, w))}" vector-effect="non-scaling-stroke"/>' for c, n, w in (("wide", count(conf), False), ("narrow", count(conf) - 1, True)))
     marks = "".join(f'<a class="stop" href="{e(s["url"])}"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="20"/><circle class="ring" cx="22" cy="22" r="15"/><circle class="dot" cx="22" cy="22" r="6"/></svg><span>{e(s["name"])}</span></a>' for s in sites)
     small = '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="15"/><circle class="ring" cx="22" cy="22" r="9"/></svg>'
     marks = f'<a class="stop me" href="about">{small}<span>Profile</span></a>' + marks

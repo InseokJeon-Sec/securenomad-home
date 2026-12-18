@@ -44,12 +44,12 @@ class Pick(unittest.TestCase):
         self.assertEqual(c.pick_patch(dash([], f), [], None, T)["fresh"], {"period": "week", "n": 1})
         self.assertEqual(c.pick_patch(dash([], f), [], None, date(2026, 12, 21))["fresh"], {"period": "month", "n": 2})
 
-    def test_wiki(self):
+    def test_news(self):
         news = c.parse_feed(feed(
-            ("주간 보안 브리핑 2026-W50 (12월 7일 ~ 12월 13일)", c.WIKI + "news/a", "Mon, 14 Dec 2026 00:00:00 GMT", "하나, 둘, 셋과 넷 등 12월 둘째 주 보안 이슈 정리"),
+            ("주간 보안 브리핑 2026-W50 (12월 7일 ~ 12월 13일)", c.NEWS + "a", "Mon, 14 Dec 2026 00:00:00 GMT", "하나, 둘, 셋과 넷 등 12월 둘째 주 보안 이슈 정리"),
             ("바깥 글", "https://example.com/x", "Mon, 14 Dec 2026 00:00:00 GMT", "")))
-        notes = c.parse_feed(feed(("제목 — 부제", c.WIKI + "notes/b", "Wed, 16 Dec 2026 00:00:00 GMT", "")))
-        out = c.pick_wiki(news, notes)
+        notes = c.parse_feed(feed(("제목 — 부제", c.NEWS + "notes/b", "Wed, 16 Dec 2026 00:00:00 GMT", "")))
+        out = c.pick_news(news, notes)
         self.assertEqual(out["brief"]["headline"], "하나, 둘")
         self.assertEqual([(p["name"], p["sub"]) for p in out["posts"]], [("제목", "부제")])
 
@@ -65,14 +65,14 @@ class Page(unittest.TestCase):
         self.data = json.loads((build.ROOT / "data/snapshot.json").read_text("utf-8"))
 
     def test_escapes(self):
-        self.data["wiki"]["posts"][0]["name"] = "<script>alert(1)</script>"
+        self.data["news"]["posts"][0]["name"] = "<script>alert(1)</script>"
         html = build.page(self.conf, self.data, T)
         self.assertNotIn("<script>alert", html)
 
     def test_new_site(self):
         self.conf["sites"].append({"id": "new", "name": "새 사이트", "url": "https://new.securenomad.kr/", "desc": "설명"})
         html = build.page(self.conf, self.data, T)
-        self.assertEqual(html.count('class="stop"'), 3)
+        self.assertEqual(html.count('class="stop"'), len(self.conf["sites"]))
         self.assertEqual(html.count('class="stop me"'), 1 + len(self.conf["links"]))
         self.assertEqual(html.count('target="_blank"'), len(self.conf["links"]))
         self.assertIn('<a class="cap" href="https://new.securenomad.kr/">', html)

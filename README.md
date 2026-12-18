@@ -1,6 +1,6 @@
 # SecureNomad 대문
 
-[securenomad.kr](https://securenomad.kr) 첫 화면입니다. [Patch First](https://patch.securenomad.kr)와 [Wiki](https://wiki.securenomad.kr)를 소개하고, 두 사이트의 최신 내용을 하루 네 번 가져와 보여 줍니다.
+[securenomad.kr](https://securenomad.kr) 첫 화면입니다. [Patch First](https://patch.securenomad.kr), [News](https://news.securenomad.kr), [Wiki](https://wiki.securenomad.kr)를 소개하고, Patch First와 News의 최신 내용을 하루 네 번 가져와 보여 줍니다.
 
 Python 3.11 이상의 표준 라이브러리만 씁니다. 따로 설치할 것은 없습니다.
 
@@ -15,7 +15,7 @@ python3 -m http.server -d dist
 |---|---|
 | `sites.json` | 이름, 소개 문장, 연락처, 사이트 목록 |
 | `profile.json` | 프로필 내용(한국어, 영어). `/about`과 `/en/about`이 된다. 한쪽을 고치면 다른 쪽도 고친다 |
-| `collect.py` | Patch First 데이터와 Wiki RSS에서 보여 줄 내용 추리기 |
+| `collect.py` | Patch First 데이터와 News RSS에서 보여 줄 내용 추리기 |
 | `build.py` | 페이지 만들기(지도, 카드, 프로필) |
 | `static/` | 모양(`site.css`), 남은 날짜 계산(`site.js`), 글꼴, 그림 |
 | `data/snapshot.json` | 두 사이트를 읽지 못할 때 마지막으로 쓰는 값 |

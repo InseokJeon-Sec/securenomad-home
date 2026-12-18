@@ -187,43 +187,43 @@
    "title": "방화벽, 가상화, 업무 시스템에 악용이 몰린 한 주"
   }
  },
- "wiki": {
+ "news": {
   "brief": {
    "headline": "패치 하루 만에 대량 악용된 IIS 결함 NemesIIS와 KEV 12건, 10번째 ICS 악성코드 TURNTAG와 LG에너지솔루션 복구",
    "name": "주간 보안 브리핑 2026-W50",
    "span": "12월 7일 ~ 12월 13일",
-   "link": "https://wiki.securenomad.kr/news/2026/12/14/security-weekly-w50"
+   "link": "https://news.securenomad.kr/2026/12/14/security-weekly-w50"
   },
   "posts": [
    {
     "date": "2026-12-16",
     "name": "NHN클라우드 침해",
     "sub": "GPU 드라이버에서 하이퍼바이저로, 공유 인프라의 공동 운명",
-    "link": "https://wiki.securenomad.kr/notes/2026/12/16/nhn-cloud-gpu-hypervisor"
+    "link": "https://news.securenomad.kr/notes/2026/12/16/nhn-cloud-gpu-hypervisor"
    },
    {
     "date": "2026-12-14",
     "name": "NemesIIS",
     "sub": "ASP.NET·IIS를 노린 무인증 원격코드실행, 지금 업계가 대응 중",
-    "link": "https://wiki.securenomad.kr/notes/2026/12/14/nemesiis-asp-net-iis"
+    "link": "https://news.securenomad.kr/notes/2026/12/14/nemesiis-asp-net-iis"
    },
    {
     "date": "2026-12-14",
     "name": "TeamViewer CVSS 10.0",
     "sub": "클릭도 로그인도 없이 원격 장악, 포터블까지 지금 패치",
-    "link": "https://wiki.securenomad.kr/notes/2026/12/14/teamviewer-cvss10-cve-2026-125690"
+    "link": "https://news.securenomad.kr/notes/2026/12/14/teamviewer-cvss10-cve-2026-125690"
    },
    {
     "date": "2026-12-09",
     "name": "창과 방패",
     "sub": "공격자는 이제 '우리의 방어'를 읽고 움직인다",
-    "link": "https://wiki.securenomad.kr/notes/2026/12/09/spear-and-shield-supply-chain"
+    "link": "https://news.securenomad.kr/notes/2026/12/09/spear-and-shield-supply-chain"
    },
    {
     "date": "2026-12-07",
     "name": "주간 보안 브리핑 2026-W49",
     "sub": "11월 30일 ~ 12월 6일",
-    "link": "https://wiki.securenomad.kr/news/2026/12/07/security-weekly-w49"
+    "link": "https://news.securenomad.kr/2026/12/07/security-weekly-w49"
    }
   ]
  }

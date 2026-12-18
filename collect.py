@@ -1,4 +1,4 @@
-"""Patch First와 Wiki에서 대문에 보여 줄 내용만 추린다. 표준 라이브러리만 쓴다.
+"""Patch First와 News에서 대문에 보여 줄 내용만 추린다. 표준 라이브러리만 쓴다.
 
 한쪽을 읽지 못하면 지금 공개된 대문의 값, 그다음 data/snapshot.json의 값을 쓴다.
 """
@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 PATCH = "https://patch.securenomad.kr/"
-WIKI = "https://wiki.securenomad.kr/"
+NEWS = "https://news.securenomad.kr/"   # 2026-12 위키에서 분리
 LIVE = "https://securenomad.kr/data.json"
 KST = timezone(timedelta(hours=9))
 CVE = re.compile(r"CVE-\d{4}-\d{4,}")
@@ -90,7 +90,7 @@ def parse_feed(raw):
     out = []
     for i in ET.fromstring(raw).iter("item"):
         link = (i.findtext("link") or "").strip()
-        if link.startswith(WIKI):
+        if link.startswith(NEWS):
             out.append({"title": text(i.findtext("title")), "link": link,
                         "date": str(parsedate_to_datetime(i.findtext("pubDate")).date()),
                         "desc": text(i.findtext("description"), 400)})
@@ -113,7 +113,7 @@ def split_title(t):
     return a, b
 
 
-def pick_wiki(news, notes):
+def pick_news(news, notes):
     brief = next((p for p in news if p["title"].startswith("주간 보안 브리핑")), None)
     posts = sorted((p for p in notes + news if p is not brief), key=lambda p: p["date"], reverse=True)[:5]
     out = {"brief": None, "posts": []}
@@ -124,12 +124,12 @@ def pick_wiki(news, notes):
         a, b = split_title(p["title"])
         out["posts"].append({"date": p["date"], "name": a, "sub": b, "link": p["link"]})
     if not out["posts"]:
-        raise ValueError("위키 글이 없습니다")
+        raise ValueError("News 글이 없습니다")
     return out
 
 
-def wiki(_today):
-    return pick_wiki(parse_feed(fetch(f"{WIKI}news/rss.xml")), parse_feed(fetch(f"{WIKI}notes/rss.xml")))
+def news(_today):
+    return pick_news(parse_feed(fetch(f"{NEWS}rss.xml")), parse_feed(fetch(f"{NEWS}notes/rss.xml")))
 
 
 def collect(offline=False):
@@ -138,7 +138,7 @@ def collect(offline=False):
     if offline:
         return snap
     out, live = {}, None
-    for name, job in (("patch", patch), ("wiki", wiki)):
+    for name, job in (("patch", patch), ("news", news)):
         try:
             out[name] = job(today)
             print(f"{name}: 새로 가져옴")

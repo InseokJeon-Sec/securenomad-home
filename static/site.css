@@ -59,7 +59,14 @@ h1 text,h1 rect{fill:var(--blue)}
 .card{display:flex;flex-direction:column;gap:36px;min-width:0;padding:clamp(24px,3vw,44px);border-radius:16px;--sub:#3d4b60;--dim:#4a586d;--head:#24598f;--line:#c6d5e8;--hover:#dbe7f6}
 .patch{background:#eaf1fa}
 .wiki{background:#11161f;color:#eaeff6;--sub:#b9c5d4;--dim:#a3b1c3;--head:#86b5ee;--line:#2b3647;--hover:#1b2432}
-.plain{background:#e3f3ec;--hover:#d2eadf}
+.news{background:#e6f4f1;--head:#0f766e;--line:#c3e3dc;--hover:#d3ece6}
+.news .open{background:#0f766e}
+.news .cap:hover .open{background:#0b5b55}
+.wiki{grid-column:1/-1;gap:28px}
+.wiki .fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.feeds{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;margin-top:-12px;font-size:15px;color:var(--dim)}
+.feeds a{display:flex;align-items:center;min-height:44px;font-weight:650;color:var(--head);text-decoration:underline;text-underline-offset:4px}
+.plain{background:#fbeedb;--hover:#f5e2c5}
 h2{font-size:clamp(34px,3.6vw,50px);line-height:1.15;font-weight:780;letter-spacing:-.035em}
 .desc{margin-top:12px;font-size:18px;color:var(--sub);text-wrap:balance}
 h3{margin-bottom:12px;font-size:16px;font-weight:650;color:var(--head)}
@@ -152,7 +159,8 @@ footer .private:hover{color:#eaeff6;text-decoration:underline}
 
 /* 좁은 화면에서는 이름을 거점 아래에 둔다 */
 @media (max-width:700px){
-  .map{height:100px;margin-bottom:28px}
+  .map{height:130px;margin-bottom:24px}
+  .stop:nth-of-type(even){flex-direction:column-reverse;transform:translate(-50%,calc(-100% + 22px))}
   .stop{transform:translate(-50%,-22px);flex-direction:column}
   .stop span{margin-left:0;padding-left:10px}
   .me span{margin-top:-5px}
