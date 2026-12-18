@@ -10,16 +10,16 @@
   "private": {"name": "Private", "url": "https://securenomad-private.pages.dev"},
   "sites": [
     {
-      "id": "patch",
-      "name": "Patch First",
-      "url": "https://patch.securenomad.kr/",
-      "desc": "무엇부터 고칠지 알려 주는 취약점 우선순위 대시보드입니다."
-    },
-    {
       "id": "news",
       "name": "News",
       "url": "https://news.securenomad.kr/",
       "desc": "매주 나오는 보안 브리핑과 그때그때 남기는 이슈 메모입니다."
+    },
+    {
+      "id": "patch",
+      "name": "Patch First",
+      "url": "https://patch.securenomad.kr/",
+      "desc": "무엇부터 고칠지 알려 주는 취약점 우선순위 대시보드입니다."
     },
     {
       "id": "wiki",

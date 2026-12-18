@@ -41,7 +41,7 @@ def stops(n, narrow=False):
 
 
 def count(conf):
-    """거점 수. 프로필, 사이트들, 바깥 링크, Private 순서로 놓인다."""
+    """거점 수. 사이트들(News, Patch First, Wiki), 바깥 링크(YouTube), 프로필, Private 순서로 놓인다."""
     return 2 + len(conf["sites"]) + len(conf["links"])
 
 
@@ -188,9 +188,9 @@ def page(conf, data, today):
     paths = "".join(f'<path class="{c}" d="{route(stops(n, w))}" vector-effect="non-scaling-stroke"/>' for c, n, w in (("wide", count(conf), False), ("narrow", count(conf) - 1, True)))
     marks = "".join(f'<a class="stop" href="{e(s["url"])}"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="20"/><circle class="ring" cx="22" cy="22" r="15"/><circle class="dot" cx="22" cy="22" r="6"/></svg><span>{e(s["name"])}</span></a>' for s in sites)
     small = '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="15"/><circle class="ring" cx="22" cy="22" r="9"/></svg>'
-    marks = f'<a class="stop me" href="about">{small}<span>Profile</span></a>' + marks
     # SecureNomad 밖으로 나가는 곳은 새 탭으로 열고 화살표를 붙인다
     marks += "".join(f'<a class="stop me" href="{e(x["url"])}" target="_blank" rel="noopener" aria-label="{e(x["name"])} (새 탭에서 열림)">{small}<span>{e(x["name"])}<svg class="out" width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><path d="M2 9 9 2M3.5 2H9v5.5"/></svg></span></a>' for x in conf["links"])
+    marks += f'<a class="stop me" href="about">{small}<span>Profile</span></a>'
     own = conf["private"]
     marks += f'<a class="stop me own" href="{e(own["url"])}" rel="nofollow noreferrer" aria-label="{e(own["name"])} (운영자 전용)">{small}<span>{e(own["name"])}</span></a>'
     cards = "\n".join(CARDS.get(s["id"], plain_card)(s, data.get(s["id"]), today) for s in sites)
