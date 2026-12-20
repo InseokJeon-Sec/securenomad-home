@@ -81,6 +81,14 @@ def cap(s):
     return f'<a class="cap" href="{e(s["url"])}"><h2>{e(s["name"])}</h2><span class="open">열기</span><p class="desc">{e(s["desc"])}</p></a>'
 
 
+def report_link(u, report):
+    """Patch First 리포트 제목 위에 언제 리포트인지 적는다. 예: 12월 18일(금) 리포트"""
+    d = date.fromisoformat(report["date"])
+    when = f'{d.month}월 {d.day}일({"월화수목금토일"[d.weekday()]}) 리포트'
+    return (f'<a class="report" href="{e(u)}#/reports/{e(report["id"])}">'
+            f'<small><time datetime="{e(report["date"])}">{when}</time></small>{e(report["title"])}</a>')
+
+
 def patch_card(s, d, today):
     u = s["url"]
     period = {"week": "이번 주", "month": "이번 달"}[d["fresh"]["period"]]
@@ -99,7 +107,7 @@ def patch_card(s, d, today):
 <a href="{e(u)}#/list?seen={d["fresh"]["period"]}&amp;pri=1"><b class="red">{d["fresh"]["n"]:,}<small>건</small></b>즉시 등급에 새로 오름</a>
 <a href="{e(u)}"><b><span id="soon" data-dues="{e(",".join(d["dues"]))}">{soon}</span><small>건</small></b>3일 안에 조치 기한</a>
 </div>
-{f'<a class="report" href="{e(u)}#/reports/{e(report["id"])}">{e(report["title"])}</a>' if report else ""}
+{report_link(u, report) if report else ""}
 </section>
 <section><h3>먼저 볼 제품과 조치 기한</h3>
 <ul class="rows" id="dues">{rows}</ul><p class="none" id="none"{" hidden" if items else ""}>기한이 남은 항목이 없습니다.</p></section>
