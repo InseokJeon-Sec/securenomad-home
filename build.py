@@ -117,15 +117,28 @@ def patch_card(s, d, today):
 </article>'''
 
 
+def incidents_section(inc):
+    """News의 보안 사고 아카이브: 최근 3건과 전체 건수. 자료가 없으면 칸을 숨긴다."""
+    if not inc or not inc["recent"]:
+        return ""
+    def when(x):   # 공개일은 YYYY-MM-DD, YYYY-MM, 미상 중 하나
+        return f"{int(x[5:7])}.{x[8:10]}" if len(x) == 10 else (f"{int(x[5:7])}월" if len(x) == 7 else "미상")
+    rows = "".join(row(i["link"], f'<time datetime="{e(i["date"])}">{when(i["date"])}</time>', i["title"], i["sub"]) for i in inc["recent"])
+    return (f'<section><h3>최근 보안 사고</h3><ul class="rows">{rows}</ul>'
+            f'<a class="more" href="https://news.securenomad.kr/incidents">사고 사례 {inc["total"]}건 모두 보기'
+            f'<span>국내 {inc["kr"]} · 해외 {inc["global"]}</span></a></section>')
+
+
 def news_card(s, d, _today):
     b = d["brief"]
     md = lambda x: f"{int(x[5:7])}.{x[8:10]}"
     brief = f'''<section class="lead"><h3>최신 주간 브리핑</h3>
 <a class="brief" href="{e(b["link"])}"><b>{e(b["headline"])}</b><span>{e(b["name"])}, {e(b["span"])}</span></a></section>''' if b else ""
-    rows = "".join(row(p["link"], f'<time datetime="{e(p["date"])}">{md(p["date"])}</time>', p["name"], p["sub"]) for p in d["posts"])
+    rows = "".join(row(p["link"], f'<time datetime="{e(p["date"])}">{md(p["date"])}</time>', p["name"], p["sub"]) for p in d["posts"][:3])   # 최근 보안 사고 칸이 생겨 새 글은 3개만
     return f'''<article class="card news">
 {cap(s)}
 {brief}
+{incidents_section(d.get("incidents"))}
 <section><h3>새 글</h3><ul class="rows">{rows}</ul></section>
 <p class="feeds">RSS로 받아 보기 <a href="{e(s["url"])}rss.xml">News</a><a href="{e(s["url"])}notes/rss.xml">Notes</a></p>
 </article>'''

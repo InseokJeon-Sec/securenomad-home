@@ -225,6 +225,31 @@
     "sub": "11월 30일 ~ 12월 6일",
     "link": "https://news.securenomad.kr/2026/12/07/security-weekly-w49"
    }
-  ]
+  ],
+  "incidents": {
+   "total": 30,
+   "kr": 20,
+   "global": 10,
+   "recent": [
+    {
+     "title": "롯데온 회원 약 714만 명 정보 유출",
+     "link": "https://news.securenomad.kr/incidents/inc-2026-030",
+     "date": "2026-12-12",
+     "sub": "정보 유출 · 유통·이커머스 · 규모 대"
+    },
+    {
+     "title": "기아샵 회원·차량 정보 약 90만 명 유출 (NHN커머스 운영)",
+     "link": "https://news.securenomad.kr/incidents/inc-2026-029",
+     "date": "2026-12-11",
+     "sub": "정보 유출 · 유통·이커머스 · 규모 중"
+    },
+    {
+     "title": "TURNTAG: 인터넷에 노출된 Rockwell PLC 약 300대의 설정값 변경",
+     "link": "https://news.securenomad.kr/incidents/inc-2026-028",
+     "date": "2026-12-09",
+     "sub": "OT 조작 · 에너지·수도 · 규모 대"
+    }
+   ]
+  }
  }
 }

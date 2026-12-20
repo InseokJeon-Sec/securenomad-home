@@ -128,8 +128,25 @@ def pick_news(news, notes):
     return out
 
 
+def pick_incidents(index, n=3):
+    """News의 보안 사고 아카이브(/incidents/index.json)에서 최근 n건과 건수만 추린다."""
+    items = [i for i in index["items"] if i.get("url", "").startswith(NEWS)]
+    return {
+        "total": index["total"], "kr": index["kr"], "global": index["global"],
+        "recent": [{"title": text(i["title"], 70), "link": i["url"], "date": i["disclosed"],
+                    "sub": " · ".join(x for x in (i["type"], i["sector"], f'규모 {i["scale"]}') if x)}
+                   for i in items[:n]],
+    }
+
+
 def news(_today):
-    return pick_news(parse_feed(fetch(f"{NEWS}rss.xml")), parse_feed(fetch(f"{NEWS}notes/rss.xml")))
+    out = pick_news(parse_feed(fetch(f"{NEWS}rss.xml")), parse_feed(fetch(f"{NEWS}notes/rss.xml")))
+    try:   # 사고 아카이브를 못 읽어도 News 카드는 그대로 보여 준다
+        out["incidents"] = pick_incidents(json.loads(fetch(f"{NEWS}incidents/index.json")))
+    except (OSError, ValueError, KeyError) as err:
+        print(f"사고 아카이브를 읽지 못함: {err}", file=sys.stderr)
+        out["incidents"] = None
+    return out
 
 
 def collect(offline=False):

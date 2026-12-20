@@ -64,6 +64,19 @@ class Page(unittest.TestCase):
         self.conf = json.loads((build.ROOT / "sites.json").read_text("utf-8"))
         self.data = json.loads((build.ROOT / "data/snapshot.json").read_text("utf-8"))
 
+    def test_incidents(self):
+        idx = {"total": 4, "kr": 3, "global": 1, "items": [
+            {"title": f"사고 {n}", "url": f"{c.NEWS}incidents/inc-2026-00{n}", "type": "정보 유출", "sector": "금융",
+             "scale": "대", "disclosed": f"2026-12-0{n}"} for n in (4, 3, 2, 1)]}
+        out = c.pick_incidents(idx)
+        self.assertEqual(len(out["recent"]), 3)
+        self.assertEqual(out["recent"][0]["sub"], "정보 유출 · 금융 · 규모 대")
+        data = json.loads(json.dumps(self.data))
+        data["news"]["incidents"] = out
+        self.assertIn("사고 사례 4건", build.page(self.conf, data, T))
+        data["news"]["incidents"] = None   # 못 읽으면 칸이 사라질 뿐 카드는 그대로
+        self.assertNotIn("최근 보안 사고", build.page(self.conf, data, T))
+
     def test_escapes(self):
         self.data["news"]["posts"][0]["name"] = "<script>alert(1)</script>"
         html = build.page(self.conf, self.data, T)
