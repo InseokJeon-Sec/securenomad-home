@@ -5,7 +5,7 @@ on:
     branches: [main]
   schedule:              # UTC. Patch First 수집이 끝난 뒤에 돈다
     - cron: '52 22 * * *'      # 07:52 KST (이때만 실행 기록도 남긴다)
-    - cron: '52 4,10,16 * * *' # 13:52, 19:52, 01:52 KST
+    - cron: '52 0-21,23 * * *' # 그 밖에는 매시 52분. News·Patch First 새 글이 1시간 안에 대문에 반영된다
   workflow_dispatch:
 
 permissions:
