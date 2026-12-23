@@ -232,20 +232,30 @@ def page(conf, data, today):
 
 
 # ---------- 프로필 ----------
+OUT = '<svg class="out" width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><path d="M2 9 9 2M3.5 2H9v5.5"/></svg>'   # 바깥 링크 표시
 def about(conf, p, lang):
     """profile.json의 한 언어를 about.html 또는 en/about.html로 만든다."""
     t, up = conf["title"], "../" if lang == "en" else ""
     other = ("ko", "../about", "한국어") if lang == "en" else ("en", "en/about", "English")
     mail = f'<a class="mail" href="mailto:{e(conf["email"])}">{e(conf["email"])}</a>'
 
+    def thumb(src, name):
+        """누르면 원본 크기로 열리는 작은 이미지."""
+        return f'<a class="thumb" href="{up}{e(src)}"><img src="{up}{e(src)}" alt="{e(name)}" loading="lazy" decoding="async"></a>'
+
+    def fact(title, sub, url="", img=""):
+        head = (f'<a href="{e(url)}" target="_blank" rel="noopener">{e(title)}{OUT}</a>' if url else e(title))
+        text = f"<div><b>{head}</b>{f'<span>{e(sub)}</span>' if sub else ''}</div>"
+        return f'<li class="{"has-thumb" if img else ""}">{thumb(img, title) if img else ""}{text}</li>'
+
     def body(x):
         if "jobs" in x:
             return "".join(f'<div class="job"><h3>{e(org)}</h3><p class="role">{f"<span>{e(role)}</span>" if role else ""}<span>{e(when)}</span></p><p>{e(what)}</p></div>'
                            for org, role, when, what in x["jobs"])
-        if "certs" in x:
-            return '<ul class="certs">' + "".join(f"<li><b>{e(a)}</b>{e(b)}</li>" for a, b in x["certs"]) + "</ul>"
-        if "list" in x:
-            return '<ul class="facts">' + "".join(f"<li><b>{e(a)}</b>{f'<span>{e(b)}</span>' if b else ''}</li>" for a, b in x["list"]) + "</ul>"
+        if "certs" in x:   # [이름, 발급기관, 이미지(선택)] — 이미지는 번호·날짜·서명을 지운 공개용
+            return '<ul class="certs">' + "".join(f"<li>{thumb(c[2], c[0]) if len(c) > 2 else ''}<div><b>{e(c[0])}</b>{e(c[1])}</div></li>" for c in x["certs"]) + "</ul>"
+        if "list" in x:    # [제목, 설명, 기사 링크(선택), 이미지(선택)]
+            return '<ul class="facts">' + "".join(fact(*f) for f in x["list"]) + "</ul>"
         return f'<p>{e(x["contact"])}</p>{mail}'
 
     parts = "".join(f'<section><h2>{e(x["title"])}</h2><div>{body(x)}</div></section>' for x in p["sections"])
@@ -254,8 +264,8 @@ def about(conf, p, lang):
     links = "".join(f'<a href="{e(s["url"])}">{e(s["name"])}</a>' for s in conf["sites"])
     return head(conf, f'{p["name"]} | {t}', f'{p["name"]} | {t}', p["desc"], ld, path="en/about" if lang == "en" else "about", lang=lang) + f'''<header class="hero slim"><div class="wrap">
 <div class="bar"><a class="home" href="{up or './'}" aria-label="{e(t)}">{SHIELD}<span>{e(t)}</span></a><a class="lang" href="{other[1]}" lang="{other[0]}" hreflang="{other[0]}">{other[2]}</a></div>
-<h1>{e(p["name"])}</h1>
-<p class="lede">{e(p["tagline"])}</p>
+<div class="who">{f'<img class="avatar" src="{up}{e(p["photo"]["src"])}" alt="{e(p["photo"]["alt"])}" width="400" height="400">' if p.get("photo") else ""}<div><h1>{e(p["name"])}</h1>
+<p class="lede">{e(p["tagline"])}</p></div></div>
 </div></header>
 <main class="wrap profile">
 <ul class="badges">{"".join(f"<li>{e(b)}</li>" for b in p["badges"])}</ul>

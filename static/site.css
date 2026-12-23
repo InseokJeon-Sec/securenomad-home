@@ -155,6 +155,18 @@ footer .private:hover{color:#eaeff6;text-decoration:underline}
 .facts span{display:block;font-size:16px;line-height:1.65}
 .certs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px 28px;color:#4a586d;font-size:16px;line-height:1.55}
 .certs b{display:block;font-size:17px;font-weight:650;color:var(--ink)}
+/* 프로필 사진 · 자격증/위촉장 썸네일 (누르면 원본 크기로 열림) */
+.who{display:flex;align-items:center;gap:clamp(18px,2.4vw,32px)}
+.avatar{flex:none;width:clamp(96px,11vw,150px);height:auto;aspect-ratio:1;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.85);box-shadow:0 6px 22px rgba(10,25,50,.18)}
+.certs li{display:flex;align-items:center;gap:16px}
+.thumb{flex:none;display:block;width:96px;border:1px solid #d5dce6;border-radius:6px;overflow:hidden;background:#fff;transition:transform .15s,box-shadow .15s}
+.thumb img{display:block;width:100%;height:72px;object-fit:cover;object-position:top}
+.thumb:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(10,25,50,.14)}
+.facts li.has-thumb{display:flex;align-items:center;gap:16px}
+.facts .thumb{width:64px}.facts .thumb img{height:88px}
+.facts b a{color:var(--ink);text-decoration:underline;text-decoration-color:#b9c6d8;text-underline-offset:4px}
+.facts b a:hover{color:#24598f;text-decoration-color:currentColor}
+@media (max-width:480px){.who{flex-direction:column;align-items:flex-start}.thumb{width:80px}.thumb img{height:60px}}
 .mail{display:inline-flex;align-items:center;min-height:44px;font-weight:650;color:#24598f;text-decoration:underline;text-underline-offset:4px}
 .profile :focus-visible{outline-color:var(--blue)}
 @media (max-width:700px){.profile section{grid-template-columns:minmax(0,1fr)}}
