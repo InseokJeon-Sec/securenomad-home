@@ -214,7 +214,7 @@ def page(conf, data, today):
     marks += f'<a class="stop me" href="about">{small}<span>Profile</span></a>'
     own = conf["private"]
     marks += f'<a class="stop me own" href="{e(own["url"])}" rel="nofollow noreferrer" aria-label="{e(own["name"])} (운영자 전용)">{small}<span>{e(own["name"])}</span></a>'
-    cards = "\n".join(CARDS.get(s["id"], plain_card)(s, data.get(s["id"]), today) for s in sites)
+    cards = "\n".join(CARDS.get(s["id"], plain_card)(s, data.get(s["id"]), today) for s in sites if s.get("card", True))   # card: false는 길 위 거점만
     ld = {"@context": "https://schema.org", "@type": "WebSite", "name": t, "url": conf["url"], "description": conf["tagline"], "inLanguage": "ko",
           "publisher": {"@type": "Organization", "name": t, "url": conf["url"], "sameAs": [x["url"] for x in conf["links"]]}}
     return head(conf, f'{t} | {conf["topics"]}', t, conf["tagline"], ld, js=True) + f'''<header class="hero"><div class="wrap">

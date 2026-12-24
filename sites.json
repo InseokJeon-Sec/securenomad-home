@@ -34,6 +34,13 @@
         ["IT", "시스템과 사이트 구축", "it"],
         ["Topics", "분야별 공부 노트", "topics"]
       ]
+    },
+    {
+      "id": "control",
+      "name": "Control First",
+      "url": "https://control.securenomad.kr/",
+      "desc": "ISMS-P와 ISO 27001 통제를 서로 이어 찾아보는 매핑 표입니다.",
+      "card": false
     }
   ]
 }

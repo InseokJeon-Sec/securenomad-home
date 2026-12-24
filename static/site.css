@@ -186,3 +186,4 @@ footer .private:hover{color:#eaeff6;text-decoration:underline}
 }
 
 /* 지도 거점 위치는 build.py가 아래에 붙인다 */
+@media (max-width:360px){.stop span{font-size:13px;letter-spacing:-.01em}}
