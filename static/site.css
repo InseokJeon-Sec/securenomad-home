@@ -63,6 +63,12 @@ h1 text,h1 rect{fill:var(--blue)}
 .news .open{background:#0f766e}
 .news .cap:hover .open{background:#0b5b55}
 .wiki{grid-column:1/-1;gap:28px}
+.control{grid-column:1/-1;gap:28px;background:#f1edfc;--head:#5b3fc0;--line:#d9cff6;--hover:#e4dcfa}
+.control .open{background:#5b3fc0}
+.control .cap:hover .open{background:#4a32a3}
+.control .fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.control .fields b{color:#101828}
+.control :focus-visible{outline-color:#5b3fc0}
 .wiki .fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
 .feeds{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;margin-top:-12px;font-size:15px;color:var(--dim)}
 .feeds a{display:flex;align-items:center;min-height:44px;font-weight:650;color:var(--head);text-decoration:underline;text-underline-offset:4px}

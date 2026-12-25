@@ -154,6 +154,18 @@ def wiki_card(s, _d, _today):
 </article>'''
 
 
+def control_card(s, _d, _today):
+    """Control First는 매일 바뀌는 숫자가 없으므로 규모와 바로 찾기만 보여 준다."""
+    u = s["url"]
+    nums = "".join(f'<a href="{e(u)}"><b>{e(n)}<small>개</small></b>{e(t)}</a>' for n, t in s["nums"])
+    fields = "".join(f'<li><a href="{e(u + path)}"><b>{e(n)}</b>{e(t)}</a></li>' for n, t, path in s["fields"])
+    return f'''<article class="card control">
+{cap(s)}
+<section class="lead"><h3>ISMS-P ↔ ISO/IEC 27001:2022</h3><div class="nums">{nums}</div></section>
+<section><h3>바로 찾기</h3><ul class="fields">{fields}</ul></section>
+</article>'''
+
+
 def plain_card(s, _d, _today):
     """전용 카드가 없는 새 사이트. sites.json에 이름, 주소, 설명만 적으면 나온다."""
     return f'''<article class="card plain">
@@ -161,7 +173,7 @@ def plain_card(s, _d, _today):
 </article>'''
 
 
-CARDS = {"patch": patch_card, "news": news_card, "wiki": wiki_card}
+CARDS = {"patch": patch_card, "news": news_card, "control": control_card, "wiki": wiki_card}
 
 
 def head(conf, title, share, desc, ld, path="", lang="ko", js=False):
