@@ -14,6 +14,9 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 PATCH = "https://patch.securenomad.kr/"
 NEWS = "https://news.securenomad.kr/"   # 2026-12 위키에서 분리
+CONTROL = "https://control.securenomad.kr/"
+WIKI = "https://wiki.securenomad.kr/"
+LIVE_SEARCH = "https://securenomad.kr/search.json"
 LIVE = "https://securenomad.kr/data.json"
 YT_CHANNEL = "UCuBIK5huA6o4rhDIuo9Dabw"   # @SecureNomad
 YT_FEED = f"https://www.youtube.com/feeds/videos.xml?channel_id={YT_CHANNEL}"
@@ -36,6 +39,12 @@ def fetch(url, tries=3):
 def since7(today):
     """최근 7일(오늘 포함)의 첫날."""
     return str(today - timedelta(days=6))
+
+
+def daily(dates, today, n=14):
+    """최근 n일의 날짜별 건수(오래된 날 → 오늘). 상황판 막대와 지난 7일 대비 증감에 쓴다."""
+    days = [str(today - timedelta(days=n - 1 - i)) for i in range(n)]
+    return [sum(str(d)[:10] == day for d in dates) for day in days]
 
 
 def text(s, limit=160):
@@ -81,7 +90,7 @@ def pick_patch(dash, reports, report, today):
         names.add(name)
         items.append({"id": cid, "name": text(name, 60), "line": text(line, 80), "due": get(r, "due")})
     return {
-        "asOf": dash["generatedAt"], "fresh": fresh, "last7": last7,
+        "asOf": dash["generatedAt"], "fresh": fresh, "last7": last7, "daily": daily(now1, today),
         "dues": [get(r, "due") for r in queue],
         "items": items[:30],     # 날짜가 지나면 화면에서 빠지므로 넉넉히 둔다
         "report": {"id": reports[0]["id"], "date": reports[0]["date"], "title": text(reports[0]["title"])} if recent else None,
@@ -126,7 +135,8 @@ def pick_news(news, notes, today=None):
     brief = next((p for p in news if p["title"].startswith("주간 보안 브리핑")), None)
     posts = sorted((p for p in notes + news if p is not brief), key=lambda p: p["date"], reverse=True)[:5]
     today = today or datetime.now(KST).date()
-    out = {"brief": None, "posts": [], "last7": sum(p["date"] >= since7(today) for p in notes + news)}
+    out = {"brief": None, "posts": [], "last7": sum(p["date"] >= since7(today) for p in notes + news),
+           "daily": daily([p["date"] for p in notes + news], today)}
     if brief:
         name, span = split_title(brief["title"])
         out["brief"] = {"headline": headline(brief["desc"]), "name": name, "span": span, "link": brief["link"]}
@@ -145,6 +155,7 @@ def pick_incidents(index, n=3, today=None):
     return {
         "total": index["total"], "kr": index["kr"], "global": index["global"],
         "last7": sum((i.get("disclosed") or "") >= since7(today) for i in items),   # 최근 7일 안에 공개된 사고
+        "daily": daily([i.get("disclosed") or "" for i in items], today),
         "recent": [{"title": text(i["title"], 70), "link": i["url"], "date": i["disclosed"],
                     "sub": " · ".join(x for x in (i["type"], i["sector"], f'규모 {i["scale"]}') if x)}
                    for i in items[:n]],
@@ -208,7 +219,42 @@ def youtube(today):
         videos = parse_yt_page(fetch(YT_PAGE).decode("utf-8"), today)
     if not videos:
         raise ValueError("YouTube 영상이 없습니다")
-    return {"videos": videos[:3], "last7": sum(v["date"] >= since7(today) for v in videos)}
+    return {"videos": videos[:3], "last7": sum(v["date"] >= since7(today) for v in videos), "daily": daily([v["date"] for v in videos], today)}
+
+
+def control(_today):
+    """Control First가 내보내는 숫자(summary.json). 대문 카드 숫자가 매핑을 따라 바뀐다."""
+    c = json.loads(fetch(f"{CONTROL}summary.json"))
+    if not c.get("isms"):
+        raise ValueError("Control 숫자가 비었습니다")
+    return {"count": c}
+
+
+def search_lists():
+    """대문 전체 찾기 목록. 각 사이트의 search.json을 모으고, 못 읽은 곳은 지금 공개된 목록의 그 사이트 몫을 쓴다."""
+    def patch_list():
+        reps = json.loads(fetch(f"{PATCH}data/reports/index.json"))["reports"]
+        return [{"t": r["title"], "s": "리포트", "d": r["date"], "u": f'{PATCH}#/reports/{r["id"]}'} for r in reps]
+    jobs = {"News": lambda: json.loads(fetch(f"{NEWS}search.json")),
+            "Patch First": patch_list,
+            "Control": lambda: json.loads(fetch(f"{CONTROL}search.json")),
+            "Wiki": lambda: json.loads(fetch(f"{WIKI}search.json"))}
+    live, out = None, []
+    for g, job in jobs.items():
+        try:
+            got = [dict(x, g=g) for x in job() if x.get("t") and str(x.get("u", "")).startswith("https://")]
+            if not got:
+                raise ValueError("빈 목록")
+        except Exception as err:
+            print(f"::warning::{g} 찾기 목록을 읽지 못해 이전 값 사용: {type(err).__name__}", file=sys.stderr)
+            if live is None:
+                try:
+                    live = json.loads(fetch(LIVE_SEARCH, tries=1))
+                except Exception:
+                    live = []
+            got = [x for x in live if x.get("g") == g]
+        out += [{k: text(v, 160) if k in ("t", "x") else v for k, v in x.items()} for x in got]
+    return out
 
 
 def collect(offline=False):
@@ -217,7 +263,7 @@ def collect(offline=False):
     if offline:
         return snap
     out, live = {}, None
-    for name, job in (("patch", patch), ("news", news), ("youtube", youtube)):
+    for name, job in (("patch", patch), ("news", news), ("youtube", youtube), ("control", control)):
         try:
             out[name] = job(today)
             print(f"{name}: 새로 가져옴")

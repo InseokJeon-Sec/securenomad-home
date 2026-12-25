@@ -271,5 +271,16 @@
    }
   ],
   "last7": 3
+ },
+ "control": {
+  "count": {
+   "updated": "2026-12-25",
+   "isms": 101,
+   "annex": 93,
+   "kr": 5,
+   "partial": 3,
+   "gaps": 7,
+   "laws": 17
+  }
  }
 }

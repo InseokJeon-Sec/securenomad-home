@@ -59,6 +59,33 @@ class Pick(unittest.TestCase):
             self.assertEqual(c.collect(), json.loads((c.ROOT / "data/snapshot.json").read_text("utf-8")))
 
 
+class Board(unittest.TestCase):
+    def test_daily(self):   # 오래된 날 → 오늘 순서의 14칸
+        d = c.daily(["2026-12-17", "2026-12-17", "2026-12-11", "2026-12-03"], T)
+        self.assertEqual((len(d), d[-1], d[7], sum(d)), (14, 2, 1, 3))
+
+    def test_tile(self):   # 최근 7일 합계와 지난 7일 대비 증감
+        html = build.tile("https://x/", "라벨", "건", {"last7": 0, "daily": [1] * 7 + [0, 0, 0, 0, 0, 2, 3]})
+        self.assertIn("<b>5<small>건</small></b>", html)
+        self.assertIn("지난 7일보다 ▼2", html)
+        self.assertIn('class="spark"', html)
+        self.assertNotIn("spark", build.tile("https://x/", "라벨", "건", {"last7": 4}))
+
+
+class Search(unittest.TestCase):
+    def test_lists(self):   # 사이트마다 목록을 모으고 g에 사이트 이름을 붙인다. 한 곳이 실패해도 나머지는 남는다
+        def fake(url, tries=3):
+            if "wiki" in url or url == c.LIVE_SEARCH:
+                raise OSError("끊김")
+            if "reports/index.json" in url:
+                return json.dumps({"reports": [{"id": "2026-12-24", "date": "2026-12-24", "title": "리포트"}]}).encode()
+            return json.dumps([{"t": "제목", "u": "https://x.securenomad.kr/a"}, {"t": "", "u": "https://x"}, {"t": "나쁜 주소", "u": "javascript:alert(1)"}]).encode()
+        with mock.patch.object(c, "fetch", side_effect=fake), contextlib.redirect_stderr(io.StringIO()):
+            out = c.search_lists()
+        self.assertEqual(sorted({x["g"] for x in out}), ["Control", "News", "Patch First"])
+        self.assertFalse(any(x["u"].startswith("javascript") for x in out))
+
+
 class YouTube(unittest.TestCase):
     def test_feed(self):
         raw = (b'<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">'
@@ -127,8 +154,8 @@ class Page(unittest.TestCase):
 
     def test_week_and_youtube(self):
         html = build.page(self.conf, self.data, T)
-        self.assertIn('<section class="week"', html)
-        self.assertIn("새 영상", html)
+        self.assertIn('<section class="board"', html)
+        self.assertIn("YouTube 새 영상", html)
         self.assertEqual(html.count("youtube.com/watch?v="), 3)
         self.assertIn('class="owner"', html)
         self.assertIn('class="theme"', html)
@@ -136,7 +163,7 @@ class Page(unittest.TestCase):
         data["youtube"] = None   # 영상을 못 읽으면 카드와 칸만 빠진다
         html = build.page(self.conf, data, T)
         self.assertNotIn('class="card yt"', html)
-        self.assertNotIn("새 영상", html)
+        self.assertNotIn("YouTube 새 영상", html)
 
     def test_year_later(self):   # 오래된 값만 남아도 페이지는 만들어진다
         self.assertIn("기한이 남은 항목이 없습니다.", build.page(self.conf, self.data, date(2027, 12, 17)))

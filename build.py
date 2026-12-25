@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 from html import escape as e
 from pathlib import Path
 
-from collect import KST, collect, fetch
+from collect import KST, collect, fetch, search_lists
 
 ROOT = Path(__file__).parent
 DIST = ROOT / "dist"
@@ -66,6 +66,9 @@ def map_css(n):
 THEME = ('<button class="theme" type="button" aria-label="밝게/어둡게 보기 전환" title="밝게/어둡게">'
          '<svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'
          '<svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>')
+FIND = ('<div class="find" role="search"><label class="sr" for="find">SecureNomad 전체에서 찾기</label>'
+        '<input id="find" type="search" placeholder="전체 찾기: 사고, CVE, ISMS-P, 위키" autocomplete="off" spellcheck="false" aria-controls="hits" aria-expanded="false">'
+        '<ul id="hits" class="hits" role="listbox" hidden></ul></div>')
 PIP = '<i class="pip" aria-hidden="true"></i>'   # 최근 하루 안에 새 소식이 있는 거점
 NEW = '<em class="sr">새 소식</em>'
 
@@ -86,26 +89,65 @@ def fresh(data, today):
     return out
 
 
-def week(conf, data):
-    """첫 화면 바로 아래, 최근 7일 동안 무엇이 새로 나왔는지 한 줄로."""
+def spark(days):
+    """최근 7일 막대. 오늘 막대만 진하게. 숫자는 옆의 큰 글자와 화면 읽기용 문장이 맡는다."""
+    top = max(max(days), 1)
+    now = ' class="now"'
+    bars = "".join(f'<rect x="{i * 12}" y="{28 - max(2, round(26 * n / top))}" width="8" height="{max(2, round(26 * n / top))}" rx="2"'
+                   f'{now if i == 6 else ""}/>' for i, n in enumerate(days))
+    return f'<svg class="spark" viewBox="0 0 80 28" width="80" height="28" aria-hidden="true">{bars}</svg>'
+
+
+def tile(href, label, unit, src, out=False):
+    """상황판 한 칸: 최근 7일 합계, 지난 7일 대비 증감, 일별 막대."""
+    d = src.get("daily")
+    n = sum(d[7:]) if d else src["last7"]
+    if d:
+        diff = n - sum(d[:7])
+        delta = (f'<span class="delta">지난 7일보다 {"▲" if diff > 0 else "▼"}{abs(diff)}</span>' if diff
+                 else '<span class="delta">지난 7일과 같음</span>')
+        chart = spark(d[7:])
+    else:
+        delta = chart = ""
+    tgt = ' target="_blank" rel="noopener"' if out else ""
+    return (f'<li><a href="{e(href)}"{tgt}><span class="lbl">{e(label)}</span>'
+            f'<b>{n:,}<small>{unit}</small></b>{delta}{chart}</a></li>')
+
+
+def due_tile(url, patch, today):
+    """가장 가까운 미국 연방기관(CISA KEV) 조치 기한. 남은 날짜는 site.js가 보는 날 기준으로 다시 센다."""
+    items = [i for i in patch.get("items") or [] if date.fromisoformat(i["due"]) >= today]
+    if not items:
+        return ""
+    first = items[0]
+    same = sum(i["due"] == first["due"] for i in items)
+    more = f" 외 {same - 1}건" if same > 1 else ""
+    return (f'<li class="due-tile"><a href="{e(url)}#/{e(first["id"])}"><span class="lbl">가장 가까운 조치 기한</span>'
+            f'<b data-due="{e(first["due"])}">{left(first["due"], today)}</b>'
+            f'<span class="delta">{e(first["name"])}{more} · {kday(first["due"])}</span></a></li>')
+
+
+def board(conf, data, today):
+    """첫 화면 바로 아래 상황판: 최근 7일 동안 새로 나온 것과 가장 가까운 조치 기한, 그리고 전체 찾기."""
     url = {s["id"]: s["url"] for s in conf["sites"]}
     patch, news, yt = data.get("patch") or {}, data.get("news") or {}, data.get("youtube") or {}
     inc = news.get("incidents") or {}
-    items = []
+    ch = next((x["url"] for x in conf["links"] if x["name"] == "YouTube"), "")
+    tiles = []
     if "last7" in patch and "patch" in url:
-        items.append((url["patch"] + "#/list?pri=1", "즉시 조치 취약점", patch["last7"], "건"))
+        tiles.append(tile(url["patch"] + "#/list?pri=1", "즉시 조치 취약점", "건", patch))
     if "last7" in inc and "news" in url:
-        items.append((url["news"] + "incidents", "새 보안 사고", inc["last7"], "건"))
+        tiles.append(tile(url["news"] + "incidents", "새로 공개된 보안 사고", "건", inc))
     if "last7" in news and "news" in url:
-        items.append((url["news"], "News 새 글", news["last7"], "편"))
-    if "last7" in yt:
-        ch = next((x["url"] for x in conf["links"] if x["name"] == "YouTube"), "")
-        if ch:
-            items.append((ch + "/videos", "새 영상", yt["last7"], "편"))
-    if not items:
-        return ""
-    lis = "".join(f'<li><a href="{e(h)}"><span>{e(t)}</span><b>{n:,}<small>{u}</small></b></a></li>' for h, t, n, u in items)
-    return f'<section class="week" aria-label="최근 7일"><div class="wrap"><p>최근 7일</p><ul>{lis}</ul></div></section>'
+        tiles.append(tile(url["news"], "News·Notes 새 글", "편", news))
+    if "last7" in yt and ch:
+        tiles.append(tile(ch + "/videos", "YouTube 새 영상", "편", yt, out=True))
+    if patch and "patch" in url:
+        tiles.append(due_tile(url["patch"], patch, today))
+    span = f'{kday(str(today - timedelta(days=6)))} ~ {kday(str(today))}'
+    head = f'<div class="board-head"><h2>최근 7일 상황판</h2><span>{span}</span>{FIND}</div>'
+    body = f'<ul class="tiles">{"".join(tiles)}</ul>' if tiles else ""
+    return f'<section class="board" aria-label="최근 7일 상황판"><div class="wrap">{head}{body}</div></section>'
 
 
 def youtube_card(conf, yt):
@@ -228,10 +270,12 @@ def wiki_card(s, _d, _today):
 </article>'''
 
 
-def control_card(s, _d, _today):
-    """Control First는 매일 바뀌는 숫자가 없으므로 규모와 바로 찾기만 보여 준다."""
+def control_card(s, d, _today):
+    """Control First는 매일 바뀌는 숫자가 없으므로 규모와 바로 찾기만 보여 준다. 숫자는 Control이 내보내는 summary.json을 따른다."""
     u = s["url"]
-    nums = "".join(f'<a href="{e(u)}"><b>{e(n)}<small>개</small></b>{e(t)}</a>' for n, t in s["nums"])
+    c = (d or {}).get("count") or {}
+    pairs = [(c["isms"], "ISMS-P 인증기준 항목"), (c["annex"], "ISO 27001 부속서 A 통제"), (c["laws"], "이어 둔 법령·기준")] if c.get("isms") else s["nums"]
+    nums = "".join(f'<a href="{e(u)}"><b>{e(str(n))}<small>개</small></b>{e(t)}</a>' for n, t in pairs)
     fields = "".join(f'<li><a href="{e(u + path)}"><b>{e(n)}</b>{e(t)}</a></li>' for n, t, path in s["fields"])
     return f'''<article class="card control">
 {cap(s)}
@@ -261,7 +305,7 @@ def head(conf, title, share, desc, ld, path="", lang="ko", js=False):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <meta name="theme-color" content="#1c4580">
@@ -311,7 +355,7 @@ def page(conf, data, today):
 <div class="say"><p>{e(conf["tagline"])}</p><div class="side"><p class="topics">&gt;_ {e(conf["topics"])}</p>{THEME}</div></div>
 <nav class="map" aria-label="사이트"><svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{paths}</svg>{marks}</nav>
 </div></header>
-{week(conf, data)}
+{board(conf, data, today)}
 <main class="wrap cards">
 {cards}
 </main>
@@ -394,6 +438,10 @@ def main():
     css = DIST / "site.css"
     css.write_text(css.read_text("utf-8") + map_css(count(conf)) + "\n", "utf-8")
     thumbs(data)
+    if "--offline" not in sys.argv:
+        found = search_lists()
+        (DIST / "search.json").write_text(json.dumps(found, ensure_ascii=False, separators=(",", ":")), "utf-8")
+        print(f"찾기 목록 {len(found)}건")
     (DIST / "index.html").write_text(page(conf, data, today), "utf-8")
     profile = json.loads((ROOT / "profile.json").read_text("utf-8"))
     (DIST / "en").mkdir()
