@@ -1,4 +1,4 @@
-"""Patch First와 News에서 대문에 보여 줄 내용만 추린다. 표준 라이브러리만 쓴다.
+"""Patch First, News, YouTube에서 대문에 보여 줄 내용만 추린다. 표준 라이브러리만 쓴다.
 
 한쪽을 읽지 못하면 지금 공개된 대문의 값, 그다음 data/snapshot.json의 값을 쓴다.
 """
@@ -15,12 +15,15 @@ ROOT = Path(__file__).parent
 PATCH = "https://patch.securenomad.kr/"
 NEWS = "https://news.securenomad.kr/"   # 2026-12 위키에서 분리
 LIVE = "https://securenomad.kr/data.json"
+YT_CHANNEL = "UCuBIK5huA6o4rhDIuo9Dabw"   # @SecureNomad
+YT_FEED = f"https://www.youtube.com/feeds/videos.xml?channel_id={YT_CHANNEL}"
+YT_PAGE = "https://www.youtube.com/@SecureNomad/videos"   # 피드가 막힐 때 쓰는 두 번째 길
 KST = timezone(timedelta(hours=9))
 CVE = re.compile(r"CVE-\d{4}-\d{4,}")
 
 
 def fetch(url, tries=3):
-    req = urllib.request.Request(url, headers={"User-Agent": "securenomad-home"})
+    req = urllib.request.Request(url, headers={"User-Agent": "securenomad-home", "Accept-Language": "ko-KR,ko;q=0.9"})
     for n in range(tries):
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
@@ -28,6 +31,11 @@ def fetch(url, tries=3):
         except OSError:
             if n == tries - 1:
                 raise
+
+
+def since7(today):
+    """최근 7일(오늘 포함)의 첫날."""
+    return str(today - timedelta(days=6))
 
 
 def text(s, limit=160):
@@ -51,6 +59,7 @@ def pick_patch(dash, reports, report, today):
     now1 = [get(r, "seen") for r in dash["fresh"] if get(r, "pri") == 1]
     week = sum(s >= monday for s in now1)
     fresh = {"period": "week", "n": week} if week else {"period": "month", "n": sum(s >= month for s in now1)}
+    last7 = sum(s >= since7(today) for s in now1)
 
     recent = reports and (today - date.fromisoformat(reports[0]["date"])).days <= 7
     info = {}   # CVE -> (리포트에서 다룬 순서, 이름, 한 줄 설명)
@@ -72,7 +81,7 @@ def pick_patch(dash, reports, report, today):
         names.add(name)
         items.append({"id": cid, "name": text(name, 60), "line": text(line, 80), "due": get(r, "due")})
     return {
-        "asOf": dash["generatedAt"], "fresh": fresh,
+        "asOf": dash["generatedAt"], "fresh": fresh, "last7": last7,
         "dues": [get(r, "due") for r in queue],
         "items": items[:30],     # 날짜가 지나면 화면에서 빠지므로 넉넉히 둔다
         "report": {"id": reports[0]["id"], "date": reports[0]["date"], "title": text(reports[0]["title"])} if recent else None,
@@ -113,10 +122,11 @@ def split_title(t):
     return a, b
 
 
-def pick_news(news, notes):
+def pick_news(news, notes, today=None):
     brief = next((p for p in news if p["title"].startswith("주간 보안 브리핑")), None)
     posts = sorted((p for p in notes + news if p is not brief), key=lambda p: p["date"], reverse=True)[:5]
-    out = {"brief": None, "posts": []}
+    today = today or datetime.now(KST).date()
+    out = {"brief": None, "posts": [], "last7": sum(p["date"] >= since7(today) for p in notes + news)}
     if brief:
         name, span = split_title(brief["title"])
         out["brief"] = {"headline": headline(brief["desc"]), "name": name, "span": span, "link": brief["link"]}
@@ -128,25 +138,77 @@ def pick_news(news, notes):
     return out
 
 
-def pick_incidents(index, n=3):
+def pick_incidents(index, n=3, today=None):
     """News의 보안 사고 아카이브(/incidents/index.json)에서 최근 n건과 건수만 추린다."""
+    today = today or datetime.now(KST).date()
     items = [i for i in index["items"] if i.get("url", "").startswith(NEWS)]
     return {
         "total": index["total"], "kr": index["kr"], "global": index["global"],
+        "last7": sum((i.get("disclosed") or "") >= since7(today) for i in items),   # 최근 7일 안에 공개된 사고
         "recent": [{"title": text(i["title"], 70), "link": i["url"], "date": i["disclosed"],
                     "sub": " · ".join(x for x in (i["type"], i["sector"], f'규모 {i["scale"]}') if x)}
                    for i in items[:n]],
     }
 
 
-def news(_today):
-    out = pick_news(parse_feed(fetch(f"{NEWS}rss.xml")), parse_feed(fetch(f"{NEWS}notes/rss.xml")))
+def news(today):
+    out = pick_news(parse_feed(fetch(f"{NEWS}rss.xml")), parse_feed(fetch(f"{NEWS}notes/rss.xml")), today)
     try:   # 사고 아카이브를 못 읽어도 News 카드는 그대로 보여 준다
-        out["incidents"] = pick_incidents(json.loads(fetch(f"{NEWS}incidents/index.json")))
+        out["incidents"] = pick_incidents(json.loads(fetch(f"{NEWS}incidents/index.json")), today=today)
     except (OSError, ValueError, KeyError) as err:
         print(f"사고 아카이브를 읽지 못함: {err}", file=sys.stderr)
         out["incidents"] = None
     return out
+
+
+AGO = re.compile(r"(\d+)\s*(초|분|시간|일|주|개월|년|second|minute|hour|day|week|month|year)")
+DAYS = {"초": 0, "분": 0, "시간": 0, "일": 1, "주": 7, "개월": 30, "년": 365,
+        "second": 0, "minute": 0, "hour": 0, "day": 1, "week": 7, "month": 30, "year": 365}
+
+
+def parse_yt_feed(raw):
+    """YouTube 채널 Atom 피드. 새 영상이 앞에 온다."""
+    ns = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
+    return [{"id": x.findtext("yt:videoId", namespaces=ns), "title": text(x.findtext("a:title", namespaces=ns), 120),
+             "date": (x.findtext("a:published", namespaces=ns) or "")[:10]}
+            for x in ET.fromstring(raw).findall("a:entry", ns)]
+
+
+def parse_yt_page(html, today):
+    """채널 동영상 탭의 첫 화면 자료(ytInitialData). 올린 날은 '1일 전' 같은 표시로 어림한다."""
+    i = html.index("var ytInitialData = ") + 20
+    data = json.loads(html[i:html.index(";</script>", i)])
+    tab = next(t["tabRenderer"] for t in data["contents"]["twoColumnBrowseResultsRenderer"]["tabs"]
+               if t.get("tabRenderer", {}).get("selected"))
+    out = []
+    for item in tab["content"]["richGridRenderer"]["contents"]:
+        c = item.get("richItemRenderer", {}).get("content", {})
+        if "videoRenderer" in c:
+            v = c["videoRenderer"]
+            vid, title, ago = v["videoId"], v["title"]["runs"][0]["text"], v.get("publishedTimeText", {}).get("simpleText", "")
+        elif "lockupViewModel" in c:
+            v = c["lockupViewModel"]
+            meta = v["metadata"]["lockupMetadataViewModel"]
+            vid, title, ago = v["contentId"], meta["title"]["content"], json.dumps(meta.get("metadata", {}), ensure_ascii=False)
+        else:
+            continue
+        m = AGO.search(ago)
+        when = today - timedelta(days=int(m.group(1)) * DAYS[m.group(2)]) if m else today
+        out.append({"id": vid, "title": text(title, 120), "date": str(when)})
+    return out
+
+
+def youtube(today):
+    try:
+        videos = parse_yt_feed(fetch(YT_FEED, tries=2))
+    except Exception as err:
+        print(f"YouTube 피드 대신 채널 화면을 읽음: {type(err).__name__}", file=sys.stderr)
+        videos = []
+    if not videos:
+        videos = parse_yt_page(fetch(YT_PAGE).decode("utf-8"), today)
+    if not videos:
+        raise ValueError("YouTube 영상이 없습니다")
+    return {"videos": videos[:3], "last7": sum(v["date"] >= since7(today) for v in videos)}
 
 
 def collect(offline=False):
@@ -155,7 +217,7 @@ def collect(offline=False):
     if offline:
         return snap
     out, live = {}, None
-    for name, job in (("patch", patch), ("news", news)):
+    for name, job in (("patch", patch), ("news", news), ("youtube", youtube)):
         try:
             out[name] = job(today)
             print(f"{name}: 새로 가져옴")
@@ -166,5 +228,5 @@ def collect(offline=False):
                     live = json.loads(fetch(LIVE, tries=1))
                 except Exception:
                     live = {}
-            out[name] = live.get(name) or snap[name]
+            out[name] = live.get(name) or snap.get(name)
     return out

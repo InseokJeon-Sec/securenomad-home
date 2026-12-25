@@ -59,6 +59,20 @@ class Pick(unittest.TestCase):
             self.assertEqual(c.collect(), json.loads((c.ROOT / "data/snapshot.json").read_text("utf-8")))
 
 
+class YouTube(unittest.TestCase):
+    def test_feed(self):
+        raw = (b'<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">'
+               b'<entry><yt:videoId>abcdefghijk</yt:videoId><title>EP1</title><published>2026-12-20T09:00:00+00:00</published></entry></feed>')
+        self.assertEqual(c.parse_yt_feed(raw), [{"id": "abcdefghijk", "title": "EP1", "date": "2026-12-20"}])
+
+    def test_page(self):   # 피드가 막혔을 때 채널 화면에서 읽는다. '2일 전'은 이틀 전 날짜로
+        item = {"richItemRenderer": {"content": {"lockupViewModel": {"contentId": "abcdefghijk", "metadata": {"lockupMetadataViewModel": {
+            "title": {"content": "EP2"}, "metadata": {"rows": [{"text": {"content": "2일 전"}}]}}}}}}}
+        data = {"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [{"tabRenderer": {"selected": True, "content": {"richGridRenderer": {"contents": [item]}}}}]}}}
+        html = f"<script>var ytInitialData = {json.dumps(data, ensure_ascii=False)};</script>"
+        self.assertEqual(c.parse_yt_page(html, T), [{"id": "abcdefghijk", "title": "EP2", "date": "2026-12-15"}])
+
+
 class Page(unittest.TestCase):
     def setUp(self):
         self.conf = json.loads((build.ROOT / "sites.json").read_text("utf-8"))
@@ -87,7 +101,8 @@ class Page(unittest.TestCase):
         html = build.page(self.conf, self.data, T)
         self.assertEqual(html.count('class="stop"'), len(self.conf["sites"]))
         self.assertEqual(html.count('class="stop me"'), 1 + len(self.conf["links"]))
-        self.assertEqual(html.count('target="_blank"'), len(self.conf["links"]))
+        nav = html[html.index('<nav class="map"'):html.index("</nav>")]   # 지도 안의 바깥 링크만 센다
+        self.assertEqual(nav.count('target="_blank"'), len(self.conf["links"]))
         self.assertIn('<a class="cap" href="https://new.securenomad.kr/">', html)
 
     def test_private(self):   # 길 끝과 하단에 한 번씩, 검색엔진이 따라가지 않게
@@ -103,6 +118,25 @@ class Page(unittest.TestCase):
         en = build.about(self.conf, p["en"], "en")
         self.assertIn('href="../about"', en)
         self.assertIn('href="../site.css"', en)
+
+    def test_new_marks(self):   # 하루 안에 새 소식이 있는 거점에만 점이 찍힌다
+        self.assertEqual(build.fresh(self.data, date(2026, 12, 25)), {"youtube"})
+        html = build.page(self.conf, self.data, date(2026, 12, 25))
+        self.assertEqual(html.count('class="pip"'), 1)
+        self.assertEqual(build.fresh(self.data, date(2027, 1, 30)), set())
+
+    def test_week_and_youtube(self):
+        html = build.page(self.conf, self.data, T)
+        self.assertIn('<section class="week"', html)
+        self.assertIn("새 영상", html)
+        self.assertEqual(html.count("youtube.com/watch?v="), 3)
+        self.assertIn('class="owner"', html)
+        self.assertIn('class="theme"', html)
+        data = json.loads(json.dumps(self.data))
+        data["youtube"] = None   # 영상을 못 읽으면 카드와 칸만 빠진다
+        html = build.page(self.conf, data, T)
+        self.assertNotIn('class="card yt"', html)
+        self.assertNotIn("새 영상", html)
 
     def test_year_later(self):   # 오래된 값만 남아도 페이지는 만들어진다
         self.assertIn("기한이 남은 항목이 없습니다.", build.page(self.conf, self.data, date(2027, 12, 17)))

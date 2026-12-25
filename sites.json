@@ -5,7 +5,7 @@
   "topics": "IT · AI · Security",
   "email": "securenomad@naver.com",
   "links": [
-    {"name": "YouTube", "url": "https://www.youtube.com/@SecureNomad"}
+    {"name": "YouTube", "url": "https://www.youtube.com/@SecureNomad", "desc": "보안과 AI를 짧은 영상으로 풀어 설명합니다. 자격증 강의와 실전편을 올립니다."}
   ],
   "private": {"name": "Private", "url": "https://securenomad-private.pages.dev"},
   "sites": [

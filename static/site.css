@@ -68,6 +68,7 @@ h1 text,h1 rect{fill:var(--blue)}
 .control .cap:hover .open{background:#4a32a3}
 .control .fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
 .control .fields b{color:#101828}
+.control .lead{min-height:0}
 .control :focus-visible{outline-color:#5b3fc0}
 .wiki .fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
 .feeds{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;margin-top:-12px;font-size:15px;color:var(--dim)}
@@ -193,3 +194,91 @@ footer .private:hover{color:#eaeff6;text-decoration:underline}
 
 /* 지도 거점 위치는 build.py가 아래에 붙인다 */
 @media (max-width:360px){.stop span{font-size:13px;letter-spacing:-.01em}}
+
+/* 2026-12-25 추가: 새 소식 점, 최근 7일, YouTube, 운영자, 다크 모드 */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.stop{--pip:#ff6b5e}
+.pip{position:absolute;left:30px;top:50%;width:11px;height:11px;margin-top:-17px;border-radius:50%;background:var(--pip);box-shadow:0 0 0 2px var(--blue);pointer-events:none}
+@media (prefers-reduced-motion:no-preference){.pip::after{content:'';position:absolute;inset:0;border-radius:50%;background:var(--pip);animation:pip 1.8s ease-out infinite}@keyframes pip{to{transform:scale(2.6);opacity:0}}}
+@media (max-width:700px){.pip{left:50%;top:22px;margin:-17px 0 0 8px}.stop:nth-of-type(even) .pip{top:auto;bottom:22px;margin:0 0 6px 8px}}
+
+.side{display:flex;align-items:center;gap:10px}
+.theme{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer}
+.theme:hover{background:rgba(255,255,255,.14)}
+.theme svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.theme .sun,[data-theme=dark] .theme .moon{display:none}
+[data-theme=dark] .theme .sun{display:block}
+.tools{display:flex;align-items:center;gap:6px}
+
+.week{border-bottom:1px solid #e4e7ec;background:#f7f9fc}
+.week .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 28px;padding-block:12px}
+.week p{font-size:15px;font-weight:700;color:#24598f}
+.week ul{display:flex;flex-wrap:wrap;gap:0 6px}
+.week a{display:flex;align-items:baseline;gap:8px;min-height:44px;align-items:center;padding:0 12px;border-radius:8px;color:#3d4b60;font-size:16px}
+.week a:hover{background:#e8eef6}
+.week b{font-size:22px;font-weight:780;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.week small{margin-left:2px;font-size:14px;font-weight:600}
+@media (max-width:620px){.week ul{display:grid;grid-template-columns:1fr 1fr;width:100%;margin-inline:-12px}.week p{width:100%}}
+
+.yt{grid-column:1/-1;gap:28px;background:#fdf1f0;--head:#b42318;--line:#f3cfcb;--hover:#fadcd8}
+.yt .open{background:#c4302b}
+.yt .cap:hover .open{background:#a3241f}
+.yt :focus-visible{outline-color:#c4302b}
+.videos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:22px}
+.videos a{display:flex;flex-direction:column;gap:10px;height:100%;margin:-8px;padding:8px;border-radius:12px}
+.videos a:hover{background:var(--hover)}
+.shot{position:relative;display:block;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#ecd6d3}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+.shot i{position:absolute;right:10px;bottom:10px;width:36px;height:26px;border-radius:7px;background:rgba(196,48,43,.92)}
+.shot i::after{content:'';position:absolute;left:14px;top:7px;border:6px solid transparent;border-left:10px solid #fff;border-right:0}
+.videos b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:17px;line-height:1.5;font-weight:650}
+.videos time{width:auto;font-size:15px}
+
+.owner{border-top:1px solid #e4e7ec}
+.owner .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:16px 36px;padding-block:clamp(28px,3vw,40px)}
+.me-card{display:flex;align-items:center;gap:16px;margin:-8px;padding:8px;border-radius:12px}
+.me-card:hover{background:#eef3f9}
+.me-card img{flex:none;width:72px;height:72px;border-radius:50%;object-fit:cover}
+.me-card small{display:block;font-size:14px;font-weight:650;color:#24598f}
+.me-card b{display:block;font-size:20px;font-weight:740;letter-spacing:-.02em}
+.me-card span span{display:block;color:#3d4b60}
+.owner .badges{flex:1 1 300px}
+.go{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:650;color:#24598f}
+.go::after{content:'→'}
+.go:hover{text-decoration:underline;text-underline-offset:4px}
+
+/* 어둡게 보기 */
+[data-theme=dark]{--ink:#e6eaf0;color-scheme:dark}
+[data-theme=dark] body{background:#0b1018}
+[data-theme=dark] .card{--sub:#b3bccb;--dim:#97a3b6;--head:#86b5ee;--line:#2a3445;--hover:#1c2533}
+[data-theme=dark] .patch{background:#111b2a}
+[data-theme=dark] .news{background:#0e201d;--head:#5fcfbf;--line:#1e3a35;--hover:#15302b}
+[data-theme=dark] .control{background:#19152e;--head:#b7a6ff;--line:#2f2850;--hover:#241e40}
+[data-theme=dark] .control .fields b{color:#e6eaf0}
+[data-theme=dark] .wiki{background:#141b27;box-shadow:inset 0 0 0 1px #253041}
+[data-theme=dark] .yt{background:#22110f;--head:#ff9d92;--line:#45231f;--hover:#2f1714}
+[data-theme=dark] .shot{background:#3a201c}
+[data-theme=dark] .plain{background:#271f12;--hover:#33291a}
+[data-theme=dark] .patch .open,[data-theme=dark] .plain .open{background:#2f6fb3}
+[data-theme=dark] .patch .cap:hover .open,[data-theme=dark] .plain .cap:hover .open{background:#3b82c9}
+[data-theme=dark] .nums .red,[data-theme=dark] .g1{color:#ff8a8f}
+[data-theme=dark] .g2{color:#f5b45a}[data-theme=dark] .g3{color:#86b5ee}[data-theme=dark] .g4{color:#a3b1c3}
+[data-theme=dark] .due{background:#3a2a12;color:#f5c27a}
+[data-theme=dark] .due.hot{background:#3d1719;color:#ff9da1}
+[data-theme=dark] .patch :focus-visible,[data-theme=dark] .plain :focus-visible,[data-theme=dark] .profile :focus-visible{outline-color:var(--gold)}
+[data-theme=dark] .week{background:#0f151f;border-color:#1f2836}
+[data-theme=dark] .week p,[data-theme=dark] .me-card small,[data-theme=dark] .go{color:#86b5ee}
+[data-theme=dark] .week a{color:#b3bccb}
+[data-theme=dark] .week a:hover,[data-theme=dark] .me-card:hover{background:#18202d}
+[data-theme=dark] .owner{border-color:#1f2836}
+[data-theme=dark] .me-card span span{color:#b3bccb}
+[data-theme=dark] footer{border-top:1px solid #1f2836}
+[data-theme=dark] .badges li{background:#16233a;color:#9cc3f5}
+[data-theme=dark] .profile section{border-color:#253041}
+[data-theme=dark] .job p:last-child,[data-theme=dark] .facts span,[data-theme=dark] .intro{color:#c3ccd9}
+[data-theme=dark] .role{color:#86b5ee}
+[data-theme=dark] .role span:last-child,[data-theme=dark] .certs{color:#97a3b6}
+[data-theme=dark] .thumb{border-color:#2a3445}
+[data-theme=dark] .facts b a{text-decoration-color:#3b4a60}
+[data-theme=dark] .facts b a:hover,[data-theme=dark] .mail{color:#86b5ee}
+@media (max-width:620px){.videos{gap:14px}.videos a{display:grid;grid-template-columns:132px minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:start}.shot{grid-row:span 2}.shot i{right:6px;bottom:6px;width:26px;height:19px;border-radius:5px}.shot i::after{left:10px;top:5px;border-width:4.5px;border-left-width:7px}.videos b{font-size:16px}}

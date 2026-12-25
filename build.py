@@ -4,13 +4,14 @@ python3 build.py            두 사이트에서 새 내용을 가져와 만든�
 python3 build.py --offline  data/snapshot.json으로 만든다(화면 작업용)
 """
 import json
+import re
 import shutil
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from html import escape as e
 from pathlib import Path
 
-from collect import KST, collect
+from collect import KST, collect, fetch
 
 ROOT = Path(__file__).parent
 DIST = ROOT / "dist"
@@ -60,6 +61,79 @@ def map_css(n):
     def rules(pts):
         return "".join(f".stop:nth-of-type({i + 1}){{left:{x:g}%;top:{y:g}%;--at:{(x + 15) / 135 * 3.04 - .05:.2f}s}}" for i, (x, y) in enumerate(pts))
     return f"{rules(stops(n))}\n@media (max-width:700px){{{rules(stops(n - 1, True))}}}"
+
+
+THEME = ('<button class="theme" type="button" aria-label="밝게/어둡게 보기 전환" title="밝게/어둡게">'
+         '<svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'
+         '<svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>')
+PIP = '<i class="pip" aria-hidden="true"></i>'   # 최근 하루 안에 새 소식이 있는 거점
+NEW = '<em class="sr">새 소식</em>'
+
+
+def fresh(data, today):
+    """최근 하루 안에 새 글, 리포트, 영상이 올라온 곳. 지도 거점에 점을 찍는다."""
+    since = str(today - timedelta(days=1))
+    out = set()
+    posts = (data.get("news") or {}).get("posts") or []
+    if posts and max(p["date"] for p in posts) >= since:
+        out.add("news")
+    report = (data.get("patch") or {}).get("report")
+    if report and report["date"] >= since:
+        out.add("patch")
+    videos = (data.get("youtube") or {}).get("videos") or []
+    if videos and videos[0]["date"] >= since:
+        out.add("youtube")
+    return out
+
+
+def week(conf, data):
+    """첫 화면 바로 아래, 최근 7일 동안 무엇이 새로 나왔는지 한 줄로."""
+    url = {s["id"]: s["url"] for s in conf["sites"]}
+    patch, news, yt = data.get("patch") or {}, data.get("news") or {}, data.get("youtube") or {}
+    inc = news.get("incidents") or {}
+    items = []
+    if "last7" in patch and "patch" in url:
+        items.append((url["patch"] + "#/list?pri=1", "즉시 조치 취약점", patch["last7"], "건"))
+    if "last7" in inc and "news" in url:
+        items.append((url["news"] + "incidents", "새 보안 사고", inc["last7"], "건"))
+    if "last7" in news and "news" in url:
+        items.append((url["news"], "News 새 글", news["last7"], "편"))
+    if "last7" in yt:
+        ch = next((x["url"] for x in conf["links"] if x["name"] == "YouTube"), "")
+        if ch:
+            items.append((ch + "/videos", "새 영상", yt["last7"], "편"))
+    if not items:
+        return ""
+    lis = "".join(f'<li><a href="{e(h)}"><span>{e(t)}</span><b>{n:,}<small>{u}</small></b></a></li>' for h, t, n, u in items)
+    return f'<section class="week" aria-label="최근 7일"><div class="wrap"><p>최근 7일</p><ul>{lis}</ul></div></section>'
+
+
+def youtube_card(conf, yt):
+    """최신 영상 3편. 썸네일은 빌드할 때 내려받아 같은 주소에서 보여 준다(외부 요청 없음)."""
+    ch = next((x for x in conf["links"] if x["name"] == "YouTube"), None)
+    if not ch or not yt or not yt.get("videos"):
+        return ""
+    def shot(v):
+        img = f'<img src="img/yt/{e(v["id"])}.jpg" alt="" width="320" height="180" loading="lazy" decoding="async">' if v.get("thumb") else ""
+        return f'<span class="shot">{img}<i aria-hidden="true"></i></span>'
+    vids = "".join(f'<li><a href="https://www.youtube.com/watch?v={e(v["id"])}" target="_blank" rel="noopener">{shot(v)}'
+                   f'<b>{e(v["title"])}</b><time datetime="{e(v["date"])}">{kday(v["date"])}</time></a></li>' for v in yt["videos"])
+    return f'''<article class="card yt">
+<a class="cap" href="{e(ch["url"])}" target="_blank" rel="noopener"><h2>YouTube</h2><span class="open">채널 열기</span><p class="desc">{e(ch.get("desc", ""))}</p></a>
+<section><h3>최신 영상</h3><ul class="videos">{vids}</ul></section>
+</article>'''
+
+
+def owner(conf):
+    """맨 아래 운영자 소개. 사진과 배지는 프로필과 같은 자료를 쓴다."""
+    p = json.loads((ROOT / "profile.json").read_text("utf-8"))["ko"]
+    photo = f'<img src="{e(p["photo"]["src"])}" alt="" width="400" height="400" loading="lazy" decoding="async">' if p.get("photo") else ""
+    badges = "".join(f"<li>{e(b)}</li>" for b in p["badges"])
+    return f'''<section class="owner" aria-label="운영자"><div class="wrap">
+<a class="me-card" href="about">{photo}<span><small>운영자</small><b>{e(p["name"])}</b><span>{e(p["tagline"])}</span></span></a>
+<ul class="badges">{badges}</ul>
+<a class="go" href="about">프로필 보기</a>
+</div></section>'''
 
 
 LOCK = '<svg class="lock" width="13" height="15" viewBox="0 0 13 15" aria-hidden="true"><path d="M3.5 6.5V4a3 3 0 0 1 6 0v2.5"/><rect x="1" y="6.5" width="11" height="7.5" rx="1.8"/></svg>'
@@ -209,6 +283,7 @@ def head(conf, title, share, desc, ld, path="", lang="ko", js=False):
 <meta name="apple-mobile-web-app-title" content="{e(conf["title"])}">
 <link rel="preload" href="{up}fonts/sn-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{up}site.css">
+<script src="{up}theme.js"></script>
 {f'<script src="{up}site.js" defer></script>' if js else ""}
 <script type="application/ld+json">{ld}</script>
 </head>
@@ -218,25 +293,29 @@ def head(conf, title, share, desc, ld, path="", lang="ko", js=False):
 
 def page(conf, data, today):
     sites, t = conf["sites"], conf["title"]
+    new = fresh(data, today)
     paths = "".join(f'<path class="{c}" d="{route(stops(n, w))}" vector-effect="non-scaling-stroke"/>' for c, n, w in (("wide", count(conf), False), ("narrow", count(conf) - 1, True)))
-    marks = "".join(f'<a class="stop" href="{e(s["url"])}"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="20"/><circle class="ring" cx="22" cy="22" r="15"/><circle class="dot" cx="22" cy="22" r="6"/></svg><span>{e(s["name"])}</span></a>' for s in sites)
+    marks = "".join(f'<a class="stop" href="{e(s["url"])}"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="20"/><circle class="ring" cx="22" cy="22" r="15"/><circle class="dot" cx="22" cy="22" r="6"/></svg>{PIP if s["id"] in new else ""}<span>{e(s["name"])}{NEW if s["id"] in new else ""}</span></a>' for s in sites)
     small = '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="halo" cx="22" cy="22" r="15"/><circle class="ring" cx="22" cy="22" r="9"/></svg>'
     # SecureNomad 밖으로 나가는 곳은 새 탭으로 열고 화살표를 붙인다
-    marks += "".join(f'<a class="stop me" href="{e(x["url"])}" target="_blank" rel="noopener" aria-label="{e(x["name"])} (새 탭에서 열림)">{small}<span>{e(x["name"])}<svg class="out" width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><path d="M2 9 9 2M3.5 2H9v5.5"/></svg></span></a>' for x in conf["links"])
+    marks += "".join(f'<a class="stop me" href="{e(x["url"])}" target="_blank" rel="noopener" aria-label="{e(x["name"])}{" 새 소식" if x["name"].lower() in new else ""} (새 탭에서 열림)">{small}{PIP if x["name"].lower() in new else ""}<span>{e(x["name"])}<svg class="out" width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><path d="M2 9 9 2M3.5 2H9v5.5"/></svg></span></a>' for x in conf["links"])
     marks += f'<a class="stop me" href="about">{small}<span>Profile</span></a>'
     own = conf["private"]
     marks += f'<a class="stop me own" href="{e(own["url"])}" rel="nofollow noreferrer" aria-label="{e(own["name"])} (운영자 전용)">{small}<span>{e(own["name"])}</span></a>'
     cards = "\n".join(CARDS.get(s["id"], plain_card)(s, data.get(s["id"]), today) for s in sites if s.get("card", True))   # card: false는 길 위 거점만
+    cards += youtube_card(conf, data.get("youtube"))
     ld = {"@context": "https://schema.org", "@type": "WebSite", "name": t, "url": conf["url"], "description": conf["tagline"], "inLanguage": "ko",
           "publisher": {"@type": "Organization", "name": t, "url": conf["url"], "sameAs": [x["url"] for x in conf["links"]]}}
     return head(conf, f'{t} | {conf["topics"]}', t, conf["tagline"], ld, js=True) + f'''<header class="hero"><div class="wrap">
 <h1>{SHIELD}<span>{e(t)}</span></h1>
-<div class="say"><p>{e(conf["tagline"])}</p><p class="topics">&gt;_ {e(conf["topics"])}</p></div>
+<div class="say"><p>{e(conf["tagline"])}</p><div class="side"><p class="topics">&gt;_ {e(conf["topics"])}</p>{THEME}</div></div>
 <nav class="map" aria-label="사이트"><svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{paths}</svg>{marks}</nav>
 </div></header>
+{week(conf, data)}
 <main class="wrap cards">
 {cards}
 </main>
+{owner(conf)}
 <footer class="three"><div class="wrap"><p>{e(t)}</p>{private(conf["private"])}<a href="mailto:{e(conf["email"])}">{e(conf["email"])}</a></div></footer>
 </body>
 </html>
@@ -275,7 +354,7 @@ def about(conf, p, lang):
           "mainEntity": {"@type": "Person", "name": "전인석" if lang == "ko" else p["name"], "alternateName": "Inseok Jeon" if lang == "ko" else "전인석", "description": p["desc"], "url": conf["url"] + "about"}}
     links = "".join(f'<a href="{e(s["url"])}">{e(s["name"])}</a>' for s in conf["sites"])
     return head(conf, f'{p["name"]} | {t}', f'{p["name"]} | {t}', p["desc"], ld, path="en/about" if lang == "en" else "about", lang=lang) + f'''<header class="hero slim"><div class="wrap">
-<div class="bar"><a class="home" href="{up or './'}" aria-label="{e(t)}">{SHIELD}<span>{e(t)}</span></a><a class="lang" href="{other[1]}" lang="{other[0]}" hreflang="{other[0]}">{other[2]}</a></div>
+<div class="bar"><a class="home" href="{up or './'}" aria-label="{e(t)}">{SHIELD}<span>{e(t)}</span></a><span class="tools"><a class="lang" href="{other[1]}" lang="{other[0]}" hreflang="{other[0]}">{other[2]}</a>{THEME}</span></div>
 <div class="who">{f'<img class="avatar" src="{up}{e(p["photo"]["src"])}" alt="{e(p["photo"]["alt"])}" width="400" height="400">' if p.get("photo") else ""}<div><h1>{e(p["name"])}</h1>
 <p class="lede">{e(p["tagline"])}</p></div></div>
 </div></header>
@@ -290,6 +369,22 @@ def about(conf, p, lang):
 '''
 
 
+def thumbs(data):
+    """YouTube 썸네일을 dist/img/yt/에 내려받는다. 못 받으면 회색 칸만 보인다."""
+    videos = (data.get("youtube") or {}).get("videos") or []
+    if not videos:
+        return
+    (DIST / "img" / "yt").mkdir(parents=True, exist_ok=True)
+    for v in videos:
+        if not re.fullmatch(r"[\w-]{11}", v.get("id", "")):
+            continue
+        try:
+            (DIST / "img" / "yt" / f'{v["id"]}.jpg').write_bytes(fetch(f'https://i.ytimg.com/vi/{v["id"]}/mqdefault.jpg', tries=2))
+            v["thumb"] = True
+        except Exception as err:
+            print(f"썸네일을 받지 못함 {v['id']}: {type(err).__name__}", file=sys.stderr)
+
+
 def main():
     conf = json.loads((ROOT / "sites.json").read_text("utf-8"))
     data = collect("--offline" in sys.argv)
@@ -298,6 +393,7 @@ def main():
     shutil.copytree(ROOT / "static", DIST)
     css = DIST / "site.css"
     css.write_text(css.read_text("utf-8") + map_css(count(conf)) + "\n", "utf-8")
+    thumbs(data)
     (DIST / "index.html").write_text(page(conf, data, today), "utf-8")
     profile = json.loads((ROOT / "profile.json").read_text("utf-8"))
     (DIST / "en").mkdir()
