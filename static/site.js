@@ -82,4 +82,5 @@ if (find && hits) {
     else if (ev.key === 'Escape') { close(); }
   });
   document.addEventListener('click', (ev) => { if (!ev.target.closest('.find')) close(); });
+  if (location.hash === '#find') find.focus();   // 404 페이지의 "전체에서 찾기" 링크
 }
